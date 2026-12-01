@@ -1,15 +1,26 @@
 #include "EditorUI.hpp"
+#include <mvel/Loader.hpp>
 #include <mvel/MvelEngine.hpp>
 #include <mvel/ecs/components/Name.hpp>
+#include <ImGuiFileDialog.h>
+#include <assimp/Importer.hpp>
 #include <misc/cpp/imgui_stdlib.h>
 #include <glm/trigonometric.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <algorithm>
+#include <exception>
+#include <filesystem>
 
 namespace mvel
 {
     namespace
     {
+        std::string modelPathString(const std::filesystem::path& path)
+        {
+            const auto utf8 = path.generic_u8string();
+            return std::string(utf8.begin(), utf8.end());
+        }
+
         template<typename T>
         bool componentHeader(Coordinator& coordinator, Entity entity, const char* label)
         {
@@ -170,6 +181,13 @@ namespace mvel
                     }
                 }
 
+                const auto& style = ImGui::GetStyle();
+                const float buttonWidth = ImGui::CalcTextSize("Add Model").x + 2.0f * style.FramePadding.x;
+                const float comboWidth = ImGui::GetContentRegionAvail().x - buttonWidth - ImGui::CalcTextSize("Model").x - style.ItemSpacing.x - style.ItemInnerSpacing.x;
+                const bool inlineButton = comboWidth >= 60.0f;
+                if (inlineButton)
+                    ImGui::SetNextItemWidth(comboWidth);
+
                 if (ImGui::BeginCombo("Model", modelLabel))
                 {
                     for (const auto& [path, id] : resources.modelPathIndex)
@@ -185,6 +203,9 @@ namespace mvel
                     }
                     ImGui::EndCombo();
                 }
+                if (inlineButton)
+                    ImGui::SameLine();
+                modelBrowser(render);
             }
             ImGui::Separator();
             if (ImGui::Button("Add Component"))
@@ -235,5 +256,52 @@ namespace mvel
 
         if (!keepOpen)
             selectedEntity.reset();
+    }
+
+    void EditorUI::modelBrowser(RenderComponent& render)
+    {
+        namespace fs = std::filesystem;
+        constexpr const char* dialogKey = "ImportEntityModel";
+        auto* dialog = ImGuiFileDialog::Instance();
+        if (ImGui::Button("Add Model"))
+        {
+            static const auto filters = [] {
+                std::string extensions;
+                Assimp::Importer importer;
+                importer.GetExtensionList(extensions);
+                std::erase(extensions, '*');
+                std::ranges::replace(extensions, ';', ',');
+                return "Models{" + extensions + "}";
+            }();
+
+            std::error_code error;
+            IGFD::FileDialogConfig config;
+            config.path = fs::is_directory("../assets/models", error) ? "../assets/models" : "assets/models";
+            config.flags = ImGuiFileDialogFlags_Modal | ImGuiFileDialogFlags_CaseInsensitiveExtentionFiltering
+                | ImGuiFileDialogFlags_DisableCreateDirectoryButton;
+            modelBrowserError.clear();
+            dialog->OpenDialog(dialogKey, "Add Model", filters.c_str(), config);
+        }
+
+        if (dialog->Display(dialogKey, ImGuiWindowFlags_NoDocking, ImVec2(500.0f, 350.0f)))
+        {
+            if (dialog->IsOk())
+            {
+                try
+                {
+                    const auto path = fs::u8path(dialog->GetFilePathName(IGFD_ResultMode_KeepInputFile));
+                    const auto relative = path.lexically_relative(fs::current_path());
+                    render.modelID = loadAssimpModel(modelPathString(relative.empty() ? path : relative));
+                }
+                catch (const std::exception& error)
+                {
+                    modelBrowserError = "Cannot load model: " + std::string(error.what());
+                }
+            }
+            dialog->Close();
+        }
+
+        if (!modelBrowserError.empty())
+            ImGui::TextWrapped("%s", modelBrowserError.c_str());
     }
 }

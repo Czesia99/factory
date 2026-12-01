@@ -49,6 +49,14 @@ include_directories(${LIB_DIR}/assimp/include)
 set(IMGUI_DIR ${LIB_DIR}/imgui-docking)
 include_directories(${IMGUI_DIR} ${IMGUI_DIR}/backends ..)
 
+include(FetchContent)
+FetchContent_Declare(imgui_file_dialog
+    GIT_REPOSITORY https://github.com/aiekick/ImGuiFileDialog.git
+    GIT_TAG ee77f190861193a995435c388682f1512f6fd29a # v0.6.8
+    SOURCE_SUBDIR _unused # Compile the library with our existing Dear ImGui sources.
+)
+FetchContent_MakeAvailable(imgui_file_dialog)
+
 #SOURCES
 set(SRC
     src/main.cpp
@@ -84,6 +92,7 @@ set(IMGUI_SRC
     ${IMGUI_DIR}/imgui_tables.cpp
     ${IMGUI_DIR}/imgui_widgets.cpp
     ${IMGUI_DIR}/misc/cpp/imgui_stdlib.cpp
+    ${imgui_file_dialog_SOURCE_DIR}/ImGuiFileDialog.cpp
 )
 
 # file(GLOB SRC_SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/sigel/shaders/*.slang")
@@ -114,6 +123,7 @@ set(IMGUI_SRC
 option(ENABLE_ASAN "Enable AddressSanitizer" OFF)
 
 add_executable(${PROJECT_NAME} ${SRC} ${IMGUI_SRC})
+target_include_directories(${PROJECT_NAME} PRIVATE ${imgui_file_dialog_SOURCE_DIR})
 # add_dependencies(${PROJECT_NAME} foo)
 
 if (ENABLE_ASAN AND MSVC)

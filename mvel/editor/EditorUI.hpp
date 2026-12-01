@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <string>
 #include <vulkan/vulkan_raii.hpp>
 
 #include <mvel/ecs/Entity.hpp>
@@ -16,6 +17,8 @@
 
 namespace mvel
 {
+    struct RenderComponent;
+
     class EditorUI
     {
         public:
@@ -28,6 +31,7 @@ namespace mvel
             //hierarchy win
             void hierarchyWin(Scene& scene);
             void inspectorWin(const Scene& scene);
+            void modelBrowser(RenderComponent& render);
 
             //settings win
             void settingsWin(Scene *scene);
@@ -38,6 +42,7 @@ namespace mvel
             bool display = false;
         private:
             std::optional<Entity> selectedEntity;
+            std::string modelBrowserError;
             VkDescriptorPool imguiPool = VK_NULL_HANDLE;
             VkPipelineCache  pipelineCache = VK_NULL_HANDLE;
 
