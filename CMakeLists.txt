@@ -6,6 +6,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+find_program(UNHOLYC_EXECUTABLE NAMES unholyc REQUIRED)
+
 set(LIB_DIR ${CMAKE_SOURCE_DIR}/libs)
 
 include_directories(${LIB_DIR}/stb)
@@ -80,7 +82,6 @@ set(SRC
     mvel/Loader.cpp
     mvel/ecs/EntityManager.cpp
     mvel/ecs/systems/RenderSystem.cpp
-    src/TestScene.cpp
 )
 
 set(IMGUI_SRC
@@ -122,10 +123,45 @@ set(IMGUI_SRC
 # add_slang_shader_target(foo SOURCES ${SRC_SHADERS})
 option(ENABLE_ASAN "Enable AddressSanitizer" OFF)
 
-add_executable(${PROJECT_NAME} ${SRC} ${IMGUI_SRC})
-target_include_directories(${PROJECT_NAME} PRIVATE ${imgui_file_dialog_SOURCE_DIR})
-# add_dependencies(${PROJECT_NAME} foo)
+set(UHC_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/unholyc")
+file(GLOB_RECURSE UHC_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.uhc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.uhh"
+)
 
+set(UHC_GENERATED)
+foreach(UHC_SOURCE IN LISTS UHC_SOURCES)
+    file(RELATIVE_PATH UHC_OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/src" "${UHC_SOURCE}")
+    string(REGEX REPLACE "\\.uhc$" ".cc" UHC_OUTPUT "${UHC_OUTPUT}")
+    string(REGEX REPLACE "\\.uhh$" ".hh" UHC_OUTPUT "${UHC_OUTPUT}")
+    list(APPEND UHC_GENERATED "${UHC_OUTPUT_DIR}/${UHC_OUTPUT}")
+endforeach()
+
+add_custom_command(
+    OUTPUT ${UHC_GENERATED}
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${UHC_OUTPUT_DIR}"
+    COMMAND "${UNHOLYC_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${UHC_OUTPUT_DIR}"
+        "-I${CMAKE_CURRENT_SOURCE_DIR}/src"
+    DEPENDS ${UHC_SOURCES} "${UNHOLYC_EXECUTABLE}"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    COMMENT "Transpiling UnholyC sources"
+    VERBATIM
+)
+
+add_custom_target(transpile_uhc DEPENDS ${UHC_GENERATED})
+
+add_executable(${PROJECT_NAME} ${SRC} ${IMGUI_SRC} ${UHC_GENERATED})
+add_dependencies(${PROJECT_NAME} transpile_uhc)
+target_include_directories(${PROJECT_NAME} PRIVATE ${imgui_file_dialog_SOURCE_DIR})
+
+#uhc
+target_include_directories(${PROJECT_NAME} PRIVATE
+    "${UHC_OUTPUT_DIR}"
+)
+
+#asan
 if (ENABLE_ASAN AND MSVC)
     add_compile_options(/fsanitize=address)
     add_link_options(/INCREMENTAL:NO)
