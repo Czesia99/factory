@@ -1,6 +1,8 @@
 #include "Scene.hpp"
 #include "Loader.hpp"
 #include "MvelEngine.hpp"
+#include <algorithm>
+
 namespace mvel
 {
     Entity Scene::createEntity()
@@ -8,6 +10,16 @@ namespace mvel
         Entity e = MvelEngine::get().coordinator.CreateEntity();
         entities.push_back(e);
         return e;
+    }
+
+    void Scene::destroyEntity(Entity entity)
+    {
+        const auto it = std::ranges::find(entities, entity);
+        if (it == entities.end())
+            return;
+
+        MvelEngine::get().coordinator.DestroyEntity(entity);
+        entities.erase(it);
     }
 
     void Scene::destroyEntities()

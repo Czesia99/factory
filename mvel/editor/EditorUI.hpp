@@ -21,12 +21,13 @@ namespace mvel
         public:
             void init(GLFWwindow *window, VulkanContext &vctx);
             void update(Scene *scene);
+            void clearSelection() { selectedEntity.reset(); }
             void swapMode();
             void cleanup();
         private:
             //hierarchy win
-            void hierarchyWin();
-            void inspectorWin();
+            void hierarchyWin(Scene& scene);
+            void inspectorWin(const Scene& scene);
 
             //settings win
             void settingsWin(Scene *scene);

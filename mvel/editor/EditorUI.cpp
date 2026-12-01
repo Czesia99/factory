@@ -74,8 +74,8 @@ namespace mvel
         ImGui::DockSpaceOverViewport(0, nullptr, ImGuiDockNodeFlags_PassthruCentralNode);
 
         settingsWin(scene);
-        hierarchyWin();
-        inspectorWin();
+        hierarchyWin(*scene);
+        inspectorWin(*scene);
 
         ImGui::Render();
     }

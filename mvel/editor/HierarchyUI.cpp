@@ -4,10 +4,36 @@
 #include <misc/cpp/imgui_stdlib.h>
 #include <glm/trigonometric.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include <algorithm>
 
 namespace mvel
 {
-    void EditorUI::hierarchyWin()
+    namespace
+    {
+        template<typename T>
+        bool componentHeader(Coordinator& coordinator, Entity entity, const char* label)
+        {
+            if (!coordinator.HasComponent<T>(entity))
+                return false;
+
+            ImGui::PushID(label);
+            const bool remove = ImGui::SmallButton("-");
+            ImGui::SetItemTooltip("Remove %s", label);
+            if (remove)
+            {
+                coordinator.RemoveComponent<T>(entity);
+                ImGui::PopID();
+                return false;
+            }
+
+            ImGui::SameLine();
+            const bool expanded = ImGui::CollapsingHeader(label, ImGuiTreeNodeFlags_DefaultOpen);
+            ImGui::PopID();
+            return expanded;
+        }
+    }
+
+    void EditorUI::hierarchyWin(Scene& scene)
     {
         ImGui::SetNextWindowSize(ImVec2(400.0f, 600.0f), ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowPos(ImVec2(520.0f, 10.0f), ImGuiCond_FirstUseEver);
@@ -18,18 +44,38 @@ namespace mvel
             auto& engine = MvelEngine::get();
             auto& coordinator = engine.coordinator;
 
-            const auto& entities = engine.renderSystem->mEntities;
+            const auto& entities = scene.getEntities();
+
+            ImGui::BeginDisabled(entities.size() >= MAX_ENTITIES);
+            if (ImGui::Button("+"))
+            {
+                const Entity entity = scene.createEntity();
+                coordinator.AddComponent(entity, NameComponent{.name = "Entity " + std::to_string(entity)});
+                coordinator.AddComponent(entity, Transform{});
+                selectedEntity = entity;
+                focusInspector = true;
+            }
+            ImGui::EndDisabled();
+
+            ImGui::SameLine();
+            ImGui::BeginDisabled(!selectedEntity);
+            if (ImGui::Button("-") && selectedEntity)
+            {
+                scene.destroyEntity(*selectedEntity);
+                clearSelection();
+                focusInspector = false;
+            }
+            ImGui::SetItemTooltip("Delete selected entity");
+            ImGui::EndDisabled();
+            ImGui::Separator();
 
             if (entities.empty())
-                ImGui::TextDisabled("No renderable objects");
+                ImGui::TextDisabled("No entities");
 
             for (Entity entity : entities)
             {
-                const auto* name = coordinator.HasComponent<NameComponent>(entity)
-                    ? &coordinator.GetComponent<NameComponent>(entity)
-                    : nullptr;
-                const std::string label = (name && !name->name.empty()
-                    ? name->name : "Entity " + std::to_string(entity)) + "###entity";
+                const auto* name = coordinator.HasComponent<NameComponent>(entity) ? &coordinator.GetComponent<NameComponent>(entity) : nullptr;
+                const std::string label = (name && !name->name.empty() ? name->name : "Entity " + std::to_string(entity)) + "###entity";
 
                 ImGui::PushID(static_cast<int>(entity));
                 if (ImGui::Selectable(label.c_str(), selectedEntity == entity))
@@ -49,14 +95,15 @@ namespace mvel
         }
     }
 
-    void EditorUI::inspectorWin()
+    void EditorUI::inspectorWin(const Scene& scene)
     {
         if (!selectedEntity)
             return;
 
         auto& engine = MvelEngine::get();
         const Entity entity = *selectedEntity;
-        if (!engine.renderSystem->mEntities.contains(entity))
+        const auto& entities = scene.getEntities();
+        if (std::ranges::find(entities, entity) == entities.end())
         {
             selectedEntity.reset();
             return;
@@ -71,27 +118,22 @@ namespace mvel
             auto& coordinator = engine.coordinator;
             ImGui::PushID(static_cast<int>(entity));
 
-            if (ImGui::CollapsingHeader("Name Component", ImGuiTreeNodeFlags_DefaultOpen))
-            {
-                if (coordinator.HasComponent<NameComponent>(entity))
-                    ImGui::InputText("Name", &coordinator.GetComponent<NameComponent>(entity).name);
-                else
-                    ImGui::TextDisabled("No name component");
-            }
+            if (componentHeader<NameComponent>(coordinator, entity, "Name Component"))
+                ImGui::InputText("Name", &coordinator.GetComponent<NameComponent>(entity).name);
 
-            if (ImGui::CollapsingHeader("Transform Component", ImGuiTreeNodeFlags_DefaultOpen))
+            if (componentHeader<Transform>(coordinator, entity, "Transform Component"))
             {
                 auto& transform = coordinator.GetComponent<Transform>(entity);
                 ImGui::DragFloat3("Position", glm::value_ptr(transform.position), 0.1f);
 
                 glm::vec3 rotationDegrees = glm::degrees(transform.rotation);
-                if (ImGui::DragFloat3("Rotation", glm::value_ptr(rotationDegrees), 1.0f, 0.0f, 0.0f, "%.1f deg"))
+                if (ImGui::DragFloat3("Rotation", glm::value_ptr(rotationDegrees), 1.0f, 0.0f, 0.0f, "%.1f"))
                     transform.rotation = glm::radians(rotationDegrees);
 
                 ImGui::DragFloat3("Scale", glm::value_ptr(transform.scale), 0.01f);
             }
 
-            if (ImGui::CollapsingHeader("Render Component", ImGuiTreeNodeFlags_DefaultOpen))
+            if (componentHeader<RenderComponent>(coordinator, entity, "Render Component"))
             {
                 auto& render = coordinator.GetComponent<RenderComponent>(entity);
                 const auto& pipelines = engine.vctx.pipelineManager.getPipelines();
@@ -143,6 +185,49 @@ namespace mvel
                     }
                     ImGui::EndCombo();
                 }
+            }
+            ImGui::Separator();
+            if (ImGui::Button("Add Component"))
+                ImGui::OpenPopup("Component Menu");
+
+            if (ImGui::BeginPopup("Component Menu"))
+            {
+                const bool hasName = coordinator.HasComponent<NameComponent>(entity);
+                const bool hasTransform = coordinator.HasComponent<Transform>(entity);
+                const bool hasRender = coordinator.HasComponent<RenderComponent>(entity);
+
+                if (!hasName && ImGui::MenuItem("Name Component"))
+                    coordinator.AddComponent(entity, NameComponent{.name = "Entity " + std::to_string(entity)});
+
+                if (!hasTransform && ImGui::MenuItem("Transform Component"))
+                    coordinator.AddComponent(entity, Transform{});
+
+                if (!hasRender && ImGui::BeginMenu("Render Component"))
+                {
+                    const auto& resources = engine.vctx.resourceManager;
+                    bool hasLoadedModel = false;
+                    for (const auto& [path, id] : resources.modelPathIndex)
+                    {
+                        if (!resources.models.contains(id))
+                            continue;
+
+                        hasLoadedModel = true;
+                        if (ImGui::MenuItem(path.c_str()))
+                        {
+                            const auto pipelineID = engine.vctx.pipelineManager.getPipelineID("default");
+                            coordinator.AddComponent(entity, RenderComponent{.pipelineID = pipelineID, .modelID = id});
+                        }
+                    }
+                    if (!hasLoadedModel)
+                        ImGui::TextDisabled("No loaded models");
+
+                    ImGui::EndMenu();
+                }
+
+                if (hasName && hasTransform && hasRender)
+                    ImGui::TextDisabled("No components to add");
+
+                ImGui::EndPopup();
             }
             ImGui::PopID();
         }

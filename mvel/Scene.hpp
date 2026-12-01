@@ -16,12 +16,12 @@ namespace mvel
             DirLight dirLight;
             float elapsed = 0.0f;
 
-        protected:
-            Entity createEntity();
-
-
         public:
             virtual ~Scene() = default;
+
+            Entity createEntity();
+            void destroyEntity(Entity entity);
+            const std::vector<Entity>& getEntities() const { return entities; }
 
             virtual Camera& getCamera() { return camera; }
             virtual DirLight& getLight() { return dirLight; }

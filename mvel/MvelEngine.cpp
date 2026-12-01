@@ -143,6 +143,7 @@ namespace mvel
     void MvelEngine::loadScene(Scene* scene)
     {
         vctx.waitIdle();
+        editor.clearSelection();
 
         if (activeScene)
         {

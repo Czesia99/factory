@@ -54,7 +54,7 @@ namespace factory
         // }
 
         auto& input = MvelEngine::get().inputManager;
-        if (input.isPressed(GLFW_KEY_LEFT_ALT))  MvelEngine::get().editor.swapMode();
+        if (input.isPressed(GLFW_KEY_GRAVE_ACCENT))  MvelEngine::get().editor.swapMode();
 
         if (MvelEngine::get().editor.display) { return; }
 
