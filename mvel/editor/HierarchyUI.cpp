@@ -280,16 +280,16 @@ namespace mvel
             config.flags = ImGuiFileDialogFlags_Modal | ImGuiFileDialogFlags_CaseInsensitiveExtentionFiltering
                 | ImGuiFileDialogFlags_DisableCreateDirectoryButton;
             modelBrowserError.clear();
-            dialog->OpenDialog(dialogKey, "Add Model", filters.c_str(), config);
+            dialog->openDialog(dialogKey, "Add Model", filters.c_str(), config);
         }
 
-        if (dialog->Display(dialogKey, ImGuiWindowFlags_NoDocking, ImVec2(500.0f, 350.0f)))
+        if (dialog->display(dialogKey, ImGuiWindowFlags_NoDocking, ImVec2(500.0f, 350.0f)))
         {
-            if (dialog->IsOk())
+            if (dialog->isOk())
             {
                 try
                 {
-                    const auto path = fs::u8path(dialog->GetFilePathName(IGFD_ResultMode_KeepInputFile));
+                    const auto path = fs::u8path(dialog->getFilePathName(IGFD_ResultMode_KeepInputFile));
                     const auto relative = path.lexically_relative(fs::current_path());
                     render.modelID = loadAssimpModel(modelPathString(relative.empty() ? path : relative));
                 }
@@ -298,7 +298,7 @@ namespace mvel
                     modelBrowserError = "Cannot load model: " + std::string(error.what());
                 }
             }
-            dialog->Close();
+            dialog->close();
         }
 
         if (!modelBrowserError.empty())

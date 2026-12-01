@@ -9,7 +9,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(LIB_DIR ${CMAKE_SOURCE_DIR}/libs)
 
 include_directories(${LIB_DIR}/stb)
-include_directories(${LIB_DIR}/tinyobj)
 
 #Vulkan
 find_package(Vulkan REQUIRED)
@@ -49,14 +48,6 @@ include_directories(${LIB_DIR}/assimp/include)
 set(IMGUI_DIR ${LIB_DIR}/imgui-docking)
 include_directories(${IMGUI_DIR} ${IMGUI_DIR}/backends ..)
 
-include(FetchContent)
-FetchContent_Declare(imgui_file_dialog
-    GIT_REPOSITORY https://github.com/aiekick/ImGuiFileDialog.git
-    GIT_TAG ee77f190861193a995435c388682f1512f6fd29a # v0.6.8
-    SOURCE_SUBDIR _unused # Compile the library with our existing Dear ImGui sources.
-)
-FetchContent_MakeAvailable(imgui_file_dialog)
-
 #SOURCES
 set(SRC
     src/main.cpp
@@ -92,7 +83,7 @@ set(IMGUI_SRC
     ${IMGUI_DIR}/imgui_tables.cpp
     ${IMGUI_DIR}/imgui_widgets.cpp
     ${IMGUI_DIR}/misc/cpp/imgui_stdlib.cpp
-    ${imgui_file_dialog_SOURCE_DIR}/ImGuiFileDialog.cpp
+    ${LIB_DIR}/ImGuiFileDialog/ImGuiFileDialog.cpp
 )
 
 # file(GLOB SRC_SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/sigel/shaders/*.slang")
@@ -120,10 +111,11 @@ set(IMGUI_SRC
 # endfunction()
 
 # add_slang_shader_target(foo SOURCES ${SRC_SHADERS})
+
 option(ENABLE_ASAN "Enable AddressSanitizer" OFF)
 
 add_executable(${PROJECT_NAME} ${SRC} ${IMGUI_SRC})
-target_include_directories(${PROJECT_NAME} PRIVATE ${imgui_file_dialog_SOURCE_DIR})
+target_include_directories(${PROJECT_NAME} PRIVATE ${LIB_DIR}/ImGuiFileDialog)
 # add_dependencies(${PROJECT_NAME} foo)
 
 if (ENABLE_ASAN AND MSVC)
