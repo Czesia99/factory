@@ -1,9 +1,11 @@
 #pragma once
 
-#include "../SystemManager.hpp"
-#include "../components/RenderComponent.hpp"
-#include "../Coordinator.hpp"
 #include "RenderItem.hpp"
+
+#include "../SystemManager.hpp"
+#include "../Coordinator.hpp"
+#include <mvel/ecs/components/RenderComponent.hpp>
+#include <mvel/ecs/components/Transform.hpp>
 
 namespace mvel
 {

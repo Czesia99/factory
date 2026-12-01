@@ -46,7 +46,7 @@ add_subdirectory(${LIB_DIR}/assimp)
 include_directories(${LIB_DIR}/assimp/include)
 
 #IMGUI
-set(IMGUI_DIR ${LIB_DIR}/imgui)
+set(IMGUI_DIR ${LIB_DIR}/imgui-docking)
 include_directories(${IMGUI_DIR} ${IMGUI_DIR}/backends ..)
 
 #SOURCES
@@ -66,7 +66,9 @@ set(SRC
     mvel/InputManager.cpp
     mvel/Camera.cpp
     mvel/Scene.cpp
-    mvel/EditorUI.cpp
+    mvel/editor/EditorUI.cpp
+    mvel/editor/SettingsUI.cpp
+    mvel/editor/HierarchyUI.cpp
     mvel/Loader.cpp
     mvel/ecs/EntityManager.cpp
     mvel/ecs/systems/RenderSystem.cpp
@@ -81,6 +83,7 @@ set(IMGUI_SRC
     ${IMGUI_DIR}/imgui_demo.cpp
     ${IMGUI_DIR}/imgui_tables.cpp
     ${IMGUI_DIR}/imgui_widgets.cpp
+    ${IMGUI_DIR}/misc/cpp/imgui_stdlib.cpp
 )
 
 # file(GLOB SRC_SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/sigel/shaders/*.slang")

@@ -4,8 +4,9 @@
 #include "vkapi/VulkanContext.hpp"
 #include "Utils.hpp"
 #include "Scene.hpp"
-#include "EditorUI.hpp"
+#include <mvel/editor/EditorUI.hpp>
 #include <mvel/ecs/Coordinator.hpp>
+#include <mvel/ecs/components/Name.hpp>
 #include <mvel/ecs/systems/RenderSystem.hpp>
 
 namespace mvel

@@ -63,6 +63,12 @@ namespace mvel
             }
 
             template<typename T>
+            bool HasComponent(Entity entity)
+            {
+                return mEntityManager->GetSignature(entity).test(GetComponentType<T>());
+            }
+
+            template<typename T>
             T& GetComponent(Entity entity)
             {
                 return mComponentManager->GetComponent<T>(entity);

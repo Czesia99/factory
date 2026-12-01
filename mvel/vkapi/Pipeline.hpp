@@ -50,6 +50,7 @@ namespace mvel
 
         public:
             static PipelineManager& get();
+            const auto& getPipelines() const { return pipelines; }
 
             PipelineManager() = default;
             void init(Swapchain *swapchain, Device *device);

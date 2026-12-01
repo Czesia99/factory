@@ -29,10 +29,12 @@ namespace factory
         auto &c = MvelEngine::get().coordinator;
 
         Entity ak = createEntity();
+        c.AddComponent(ak, NameComponent{.name = "ak47"});
         c.AddComponent(ak, Transform{glm::vec3(0.0f, 0.0f, 0.0f)});
         c.AddComponent(ak, RenderComponent{.pipelineID = pbr, .modelID = loadAssimpModel("../assets/models/ak47/ak.obj")});
 
         Entity silverwolf = createEntity();
+        c.AddComponent(silverwolf, NameComponent{.name = "silverwolf"});
         c.AddComponent(silverwolf, Transform{glm::vec3(0.0f, 0.0f, 0.0f)});
         c.AddComponent(silverwolf, RenderComponent{.pipelineID = 0, .modelID = loadAssimpModel("../assets/models/silverwolf/source/SilverWolfV2.fbx")});
     }

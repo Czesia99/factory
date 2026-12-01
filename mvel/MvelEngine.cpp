@@ -41,6 +41,7 @@ namespace mvel
         //ECS Setup
         coordinator.Init();
 
+        coordinator.RegisterComponent<NameComponent>();
         coordinator.RegisterComponent<Transform>();
         coordinator.RegisterComponent<RenderComponent>();
 
@@ -81,8 +82,8 @@ namespace mvel
             if (activeScene)
             {
                 activeScene->onUpdate(dt);
-                renderSystem->Update(coordinator);
                 editor.update(activeScene);
+                renderSystem->Update(coordinator);
 
                 const auto& cam = activeScene->getCamera();
                 CameraData camData{
