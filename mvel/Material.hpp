@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 namespace mvel
 {
@@ -10,5 +11,6 @@ namespace mvel
         uint32_t  metallicID;
         uint32_t  roughnessID;
         uint32_t  normalID;
+        std::string name;
     };
 }

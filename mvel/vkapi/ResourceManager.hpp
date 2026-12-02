@@ -4,6 +4,7 @@
 #include "Device.hpp"
 #include <mvel/Mesh.hpp>
 #include <mvel/Vertex.hpp>
+#include <optional>
 #include <unordered_map>
 #include <mvel/MeshItem.hpp>
 
@@ -14,10 +15,9 @@ namespace mvel
         public:
             std::vector<Mesh> meshes;
 
-            std::unordered_map<std::string, uint32_t> texPathIndex;
+            std::unordered_multimap<std::string, uint32_t> texPathIndex;
             std::unordered_map<uint32_t, AllocatedImage> textures;
 
-            std::unordered_map<std::string, uint32_t> matPathIndex;
             std::unordered_map<uint32_t, Material> materials;
 
             std::unordered_map<std::string, uint32_t> modelPathIndex;
@@ -44,6 +44,7 @@ namespace mvel
 
             void cleanup();
         private:
+            std::optional<uint32_t> findTexture(const std::string& path, VkFormat format) const;
             vk::raii::ShaderModule createShaderModule(const std::vector<char>& code) const;
     };
 }

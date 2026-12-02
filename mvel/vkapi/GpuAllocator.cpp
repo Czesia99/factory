@@ -142,6 +142,8 @@ namespace mvel
     AllocatedImage GpuAllocator::createImageTexture(Buffer &imgBuffer, uint32_t width, uint32_t height, uint32_t mipLevels, VkFormat format)
     {
         AllocatedImage result;
+        result.extent = {width, height};
+        result.format = format;
 
         VkDeviceSize imageSize = width * height * 4;
 

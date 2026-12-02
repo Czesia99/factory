@@ -11,19 +11,19 @@ namespace factory
         // uint32_t cubemesh = ResourceManager::get().createMesh(cube_vertices, cube_indices);
         uint32_t defaultPipeline = PipelineManager::get().getPipelineID("default");
 
-        PipelineConfig pbrconfig
-        {
+        PipelineManager::get().createPipeline({
             .name = "pbr",
             .shaderPath = "../mvel/shaders/pbr.spv"
-        };
-
-        PipelineConfig pbrconfigNormal
-        {
+        });
+        PipelineManager::get().createPipeline({
             .name = "pbr_normal",
             .shaderPath = "../mvel/shaders/pbr_normal.spv"
-        };
-        uint32_t pbrPipeline =  PipelineManager::get().createPipeline(pbrconfig);
-        uint32_t pbrNormalPipeline =  PipelineManager::get().createPipeline(pbrconfigNormal);
+        });
+
+        PipelineManager::get().createPipeline({
+            .name = "anime",
+            .shaderPath = "../mvel/shaders/anime.spv"
+        });
 
         glfwSetInputMode(MvelEngine::get().window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     }
@@ -32,6 +32,7 @@ namespace factory
     {
         status("TESTSCENE", "enter test scene");
         uint32_t pbr = PipelineManager::get().getPipelineID("pbr");
+        uint32_t anime = PipelineManager::get().getPipelineID("anime");
         auto &c = MvelEngine::get().coordinator;
 
         Entity ak = createEntity();
@@ -42,7 +43,7 @@ namespace factory
         Entity silverwolf = createEntity();
         c.AddComponent(silverwolf, NameComponent{.name = "silverwolf"});
         c.AddComponent(silverwolf, Transform{glm::vec3(0.0f, 0.0f, 0.0f)});
-        c.AddComponent(silverwolf, RenderComponent{.pipelineID = 0, .modelID = loadAssimpModel("../assets/models/silverwolf/source/SilverWolfV2.fbx")});
+        c.AddComponent(silverwolf, RenderComponent{.pipelineID = anime, .modelID = loadAssimpModel("../assets/models/silverwolf/source/SilverWolfV2.fbx")});
 
         Entity sphere = createEntity();
         c.AddComponent(sphere, NameComponent{.name = "sphere"});

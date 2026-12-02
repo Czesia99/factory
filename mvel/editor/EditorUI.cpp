@@ -11,7 +11,7 @@ namespace mvel
 
         VkDescriptorPoolSize pool_sizes[] =
         {
-            { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, IMGUI_IMPL_VULKAN_MINIMUM_SAMPLED_IMAGE_POOL_SIZE },
+            { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, IMGUI_IMPL_VULKAN_MINIMUM_SAMPLED_IMAGE_POOL_SIZE + maxTexturePreviews },
             { VK_DESCRIPTOR_TYPE_SAMPLER, IMGUI_IMPL_VULKAN_MINIMUM_SAMPLER_POOL_SIZE },
         };
 
@@ -76,6 +76,7 @@ namespace mvel
         settingsWin(scene);
         hierarchyWin(*scene);
         inspectorWin(*scene);
+        materialInspectorWin();
 
         ImGui::Render();
     }
@@ -95,6 +96,7 @@ namespace mvel
     void EditorUI::cleanup()
     {
         ImGui_ImplVulkan_Shutdown();
+        texturePreviews.clear();
         ImGui_ImplGlfw_Shutdown();
         ImGui::DestroyContext();
         vkDestroyDescriptorPool(_logicalDevice, imguiPool, nullptr);

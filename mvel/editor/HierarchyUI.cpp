@@ -181,13 +181,6 @@ namespace mvel
                     }
                 }
 
-                const auto& style = ImGui::GetStyle();
-                const float buttonWidth = ImGui::CalcTextSize("Add Model").x + 2.0f * style.FramePadding.x;
-                const float comboWidth = ImGui::GetContentRegionAvail().x - buttonWidth - ImGui::CalcTextSize("Model").x - style.ItemSpacing.x - style.ItemInnerSpacing.x;
-                const bool inlineButton = comboWidth >= 60.0f;
-                if (inlineButton)
-                    ImGui::SetNextItemWidth(comboWidth);
-
                 if (ImGui::BeginCombo("Model", modelLabel))
                 {
                     for (const auto& [path, id] : resources.modelPathIndex)
@@ -203,9 +196,18 @@ namespace mvel
                     }
                     ImGui::EndCombo();
                 }
-                if (inlineButton)
-                    ImGui::SameLine();
                 modelBrowser(render);
+                ImGui::SameLine();
+                ImGui::BeginDisabled(!resources.models.contains(render.modelID));
+                if (ImGui::Button("Inspect Material"))
+                {
+                    materialInspectorEntity = entity;
+                    textureBrowserError.clear();
+                    ImGui::SetWindowFocus("Material Inspector");
+                }
+                ImGui::EndDisabled();
+                if (!modelBrowserError.empty())
+                    ImGui::TextWrapped("%s", modelBrowserError.c_str());
             }
             ImGui::Separator();
             if (ImGui::Button("Add Component"))
@@ -301,7 +303,5 @@ namespace mvel
             dialog->close();
         }
 
-        if (!modelBrowserError.empty())
-            ImGui::TextWrapped("%s", modelBrowserError.c_str());
     }
 }

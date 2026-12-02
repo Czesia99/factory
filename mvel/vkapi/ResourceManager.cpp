@@ -3,6 +3,7 @@
 #include <mvel/MvelEngine.hpp>
 
 #include <stb_image.h>
+#include <filesystem>
 
 namespace mvel
 {
@@ -37,13 +38,29 @@ namespace mvel
         return id;
     }
 
+    std::optional<uint32_t> ResourceManager::findTexture(const std::string& path, VkFormat format) const
+    {
+        const auto [first, last] = texPathIndex.equal_range(path);
+        for (auto it = first; it != last; ++it)
+        {
+            const auto texture = textures.find(it->second);
+            if (texture != textures.end() && texture->second.format == format)
+                return it->second;
+        }
+        return std::nullopt;
+    }
+
     uint32_t ResourceManager::createTextureImage(std::string path, VkFormat format)
     {
-        auto it = texPathIndex.find(path);
-        if (it != texPathIndex.end())
+        std::error_code error;
+        const auto canonical = std::filesystem::canonical(std::filesystem::u8path(path), error);
+        if (!error)
         {
-            return it->second;
+            const auto utf8 = canonical.generic_u8string();
+            path.assign(utf8.begin(), utf8.end());
         }
+        if (const auto id = findTexture(path, format))
+            return *id;
 
         int width, height, channels, mipLevels;
         stbi_uc *pixels = stbi_load(path.c_str(), &width, &height, &channels, STBI_rgb_alpha);
@@ -64,17 +81,14 @@ namespace mvel
         _allocator->destroyBuffer(imgBuffer);
         uint32_t id = static_cast<uint32_t>(textures.size());
         textures[id] = std::move(texture);
-        texPathIndex[path] = id;
+        texPathIndex.emplace(path, id);
         return id;
     }
 
     uint32_t ResourceManager::createTextureImageFromMemory(const void* buffer, size_t bufferSize, const std::string &path, VkFormat format)
     {
-        auto it = texPathIndex.find(path);
-        if (it != texPathIndex.end())
-        {
-            return it->second;
-        }
+        if (const auto id = findTexture(path, format))
+            return *id;
 
         int width, height, channels, mipLevels;
 
@@ -102,7 +116,7 @@ namespace mvel
 
         _allocator->destroyBuffer(imgBuffer);
         uint32_t id = static_cast<uint32_t>(textures.size());
-        texPathIndex[path] = id;
+        texPathIndex.emplace(path, id);
         textures[id] = std::move(texture);
         return id;
     }
@@ -143,5 +157,6 @@ namespace mvel
             _allocator->destroyImage(texture.second);
         }
         textures.clear();
+        texPathIndex.clear();
     }
 }

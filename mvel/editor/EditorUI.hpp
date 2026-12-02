@@ -2,6 +2,7 @@
 
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vulkan/vulkan_raii.hpp>
 
 #include <mvel/ecs/Entity.hpp>
@@ -32,6 +33,8 @@ namespace mvel
             void hierarchyWin(Scene& scene);
             void inspectorWin(const Scene& scene);
             void modelBrowser(RenderComponent& render);
+            void materialInspectorWin();
+            void drawTexturePreview(const ResourceManager& resources, uint32_t textureID);
 
             //settings win
             void settingsWin(Scene *scene);
@@ -42,7 +45,17 @@ namespace mvel
             bool display = false;
         private:
             std::optional<Entity> selectedEntity;
+            std::optional<Entity> materialInspectorEntity;
             std::string modelBrowserError;
+            std::string textureBrowserError;
+            struct TextureTarget
+            {
+                uint32_t materialID;
+                std::size_t slot;
+            };
+            std::optional<TextureTarget> textureTarget;
+            static constexpr uint32_t maxTexturePreviews = 512;
+            std::unordered_map<uint32_t, VkDescriptorSet> texturePreviews;
             VkDescriptorPool imguiPool = VK_NULL_HANDLE;
             VkPipelineCache  pipelineCache = VK_NULL_HANDLE;
 

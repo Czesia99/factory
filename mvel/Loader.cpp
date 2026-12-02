@@ -6,6 +6,7 @@
 #include <assimp/postprocess.h>
 #include <glm/glm.hpp>
 #include <iostream>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <algorithm>
@@ -96,43 +97,30 @@ namespace mvel
         return 0;
     }
 
-    //TODO: create mat names with serial number
-    static uint32_t loadMeshMaterial(aiMesh* ai_mesh, const aiScene* scene, const std::string& base_dir)
+    static uint32_t loadMeshMaterial(unsigned int materialIndex, const aiScene* scene, const std::string& base_dir,
+                                     std::vector<std::optional<uint32_t>>& materialIDs)
     {
         auto &rm = MvelEngine::get().vctx.resourceManager;
+        const bool hasMaterial = materialIndex < scene->mNumMaterials;
+        auto& cachedID = materialIDs[hasMaterial ? materialIndex : scene->mNumMaterials];
+        if (cachedID)
+            return *cachedID;
 
-        Material mat{0, 0, 0, 0};
-        if (ai_mesh->mMaterialIndex < 0)
+        Material mat{};
+        if (!hasMaterial)
         {
-            auto it = rm.matPathIndex.find("unknownMat");
-            if (it != rm.matPathIndex.end())
-            {
-                status("RESOURCE MANAGER", "Material found in cache [unknownMat]");
-                return it->second;
-            } else
-            {
-                uint32_t id = static_cast<uint32_t>(rm.materials.size());
-                rm.materials[id] = std::move(mat);
-                rm.matPathIndex["unknownMat"] = id;
-                return id;
-            }
+            const auto id = static_cast<uint32_t>(rm.materials.size());
+            rm.materials.emplace(id, std::move(mat));
+            cachedID = id;
+            return id;
         }
 
-
-        aiMaterial* material = scene->mMaterials[ai_mesh->mMaterialIndex];
+        aiMaterial* material = scene->mMaterials[materialIndex];
 
         aiString matName;
-        std::string materialName = "";
-        if (material->Get(AI_MATKEY_NAME, matName) == AI_SUCCESS) {
-            materialName = matName.C_Str();
-        }
-
-        auto it = rm.matPathIndex.find(materialName);
-        if (it != rm.matPathIndex.end())
-        {
-            status("RESOURCE MANAGER", "Material found in cache [" + materialName + "]");
-            return it->second;
-        }
+        if (material->Get(AI_MATKEY_NAME, matName) == AI_SUCCESS)
+            mat.name = matName.C_Str();
+        const auto& materialName = mat.name;
 
         std::cout << "\n[Material Processing] " << materialName << std::endl;
 
@@ -172,15 +160,15 @@ namespace mvel
         );
         mat.normalID = loadSingleTexture(normPath, scene, base_dir, VK_FORMAT_R8G8B8A8_UNORM);
 
-        //store mat in cache
-        uint32_t id = static_cast<uint32_t>(rm.materials.size());
-        rm.materials[id] = std::move(mat);
-        rm.matPathIndex[materialName] = id;
+        const auto id = static_cast<uint32_t>(rm.materials.size());
+        rm.materials.emplace(id, std::move(mat));
+        cachedID = id;
         return id;
     }
 
     static void processNode(aiNode* node, const aiScene* scene, const glm::mat4& parentTransform,
-                            const std::string& base_dir, std::vector<MeshItem>& outMeshes)
+                            const std::string& base_dir, std::vector<MeshItem>& outMeshes,
+                            std::vector<std::optional<uint32_t>>& materialIDs)
     {
         glm::mat4 nodeTransform = parentTransform * aiToGlmMat4(node->mTransformation);
         glm::mat3 normalMatrix = glm::transpose(glm::inverse(glm::mat3(nodeTransform)));
@@ -254,7 +242,9 @@ namespace mvel
             }
 
             auto &rm = MvelEngine::get().vctx.resourceManager;
-            uint32_t matID = loadMeshMaterial(ai_mesh, scene, base_dir);
+            const uint32_t matID = loadMeshMaterial(ai_mesh->mMaterialIndex, scene, base_dir, materialIDs);
+            std::cout << "  [Mesh Material] " << ai_mesh->mName.C_Str() << ": Assimp index "
+                      << ai_mesh->mMaterialIndex << " -> matID " << matID << '\n';
 
             // Upload Mesh
             uint32_t mesh = MvelEngine::get().vctx.resourceManager.createMesh(vertices, indices);
@@ -262,7 +252,7 @@ namespace mvel
         }
 
         for (unsigned int i = 0; i < node->mNumChildren; i++) {
-            processNode(node->mChildren[i], scene, nodeTransform, base_dir, outMeshes);
+            processNode(node->mChildren[i], scene, nodeTransform, base_dir, outMeshes, materialIDs);
         }
     }
 
@@ -301,7 +291,9 @@ namespace mvel
         std::cout << "==========================================\n" << std::endl;
 
         std::vector<MeshItem> meshes;
-        processNode(scene->mRootNode, scene, glm::mat4(1.0f), base_dir, meshes);
+        // The last entry is the fallback for meshes with an invalid material index.
+        std::vector<std::optional<uint32_t>> materialIDs(static_cast<std::size_t>(scene->mNumMaterials) + 1);
+        processNode(scene->mRootNode, scene, glm::mat4(1.0f), base_dir, meshes, materialIDs);
 
         uint32_t id = static_cast<uint32_t>(rm.models.size());
         rm.models[id] = std::move(meshes);

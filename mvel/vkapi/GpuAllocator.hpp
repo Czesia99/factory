@@ -16,6 +16,8 @@ namespace mvel
         VkImageView view = VK_NULL_HANDLE;
         VkSampler sampler = VK_NULL_HANDLE;
         VmaAllocation allocation = VK_NULL_HANDLE;
+        VkExtent2D extent{};
+        VkFormat format = VK_FORMAT_UNDEFINED;
     };
 
     class GpuAllocator
