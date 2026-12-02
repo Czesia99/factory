@@ -37,7 +37,7 @@ namespace mvel
         return id;
     }
 
-    uint32_t ResourceManager::createTextureImage(std::string path)
+    uint32_t ResourceManager::createTextureImage(std::string path, VkFormat format)
     {
         auto it = texPathIndex.find(path);
         if (it != texPathIndex.end())
@@ -59,7 +59,7 @@ namespace mvel
         memcpy(imgBuffer.mapped, pixels, imageSize);
         stbi_image_free(pixels);
 
-        auto texture = _allocator->createImageTexture(imgBuffer, width, height, mipLevels, VK_FORMAT_R8G8B8A8_SRGB);
+        auto texture = _allocator->createImageTexture(imgBuffer, width, height, mipLevels, format);
 
         _allocator->destroyBuffer(imgBuffer);
         uint32_t id = static_cast<uint32_t>(textures.size());
@@ -68,7 +68,7 @@ namespace mvel
         return id;
     }
 
-    uint32_t ResourceManager::createTextureImageFromMemory(const void* buffer, size_t bufferSize, const std::string &path)
+    uint32_t ResourceManager::createTextureImageFromMemory(const void* buffer, size_t bufferSize, const std::string &path, VkFormat format)
     {
         auto it = texPathIndex.find(path);
         if (it != texPathIndex.end())
@@ -98,7 +98,7 @@ namespace mvel
         memcpy(imgBuffer.mapped, pixels, imageSize);
         stbi_image_free(pixels);
 
-        auto texture = _allocator->createImageTexture(imgBuffer, width, height, mipLevels, VK_FORMAT_R8G8B8A8_SRGB);
+        auto texture = _allocator->createImageTexture(imgBuffer, width, height, mipLevels, format);
 
         _allocator->destroyBuffer(imgBuffer);
         uint32_t id = static_cast<uint32_t>(textures.size());

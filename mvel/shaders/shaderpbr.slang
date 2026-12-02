@@ -39,6 +39,15 @@ struct VSOutput {
     float2 fragTexCoord;
 };
 
+//overloads
+float4 operator *(float4x4 a, float4 b) {
+    return mul(a, b);
+}
+
+float4x4 operator *(float4x4 a, float4x4 b) {
+    return mul(a, b);
+}
+
 [shader("vertex")]
 VSOutput vertMain(VSInput input) {
     VSOutput output;
@@ -93,7 +102,29 @@ float GeometrySmith(float3 N, float3 V, float3 L, float roughness) {
     return ggx1 * ggx2;
 }
 
-float3 fresnelSchlick(float cosTheta, float3 F0) {
+float3 GetNormalFromMap(
+    Sampler2D normalTexture,
+    float2 texCoords,
+    float3 worldPos,
+    float3 normal)
+{
+    float3 tangentNormal = normalTexture.Sample(texCoords).xyz * 2.0 - 1.0;
+
+    float3 Q1 = ddx(worldPos);
+    float3 Q2 = ddy(worldPos);
+    float2 st1 = ddx(texCoords);
+    float2 st2 = ddy(texCoords);
+
+    float3 N = normalize(normal);
+    float3 T = normalize(Q1 * st2.y - Q2 * st1.y);
+    float3 B = -normalize(cross(N, T));
+
+    float3x3 TBN = transpose(float3x3(T, B, N));
+
+    return normalize(mul(TBN, tangentNormal));
+}
+
+float3 FresnelSchlick(float cosTheta, float3 F0) {
     return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
 }
 
@@ -103,33 +134,21 @@ float3 fresnelSchlick(float cosTheta, float3 F0) {
 [[vk::binding(3, 1)]] Sampler2D normalMap;
 
 [shader("fragment")]
-float4 fragMain(VSOutput vertIn) : SV_TARGET {
+float4 fragMain(VSOutput vertIn) : SV_TARGET
+{
     // 1. Sample Textures (convert Albedo to Linear space)
     float4 albedoTex = diffuseMap.Sample(vertIn.fragTexCoord);
-
-    if (albedoTex.a < 0.5) {
-        discard;
-    }
-
-    float3 albedo = pow(albedoTex.rgb, float3(2.2, 2.2, 2.2));
+    float3 albedo = albedoTex.rgb;
 
     float metalness = metallic.Sample(vertIn.fragTexCoord).r;
     float roughness = roughnessMap.Sample(vertIn.fragTexCoord).r;
 
     // 2. Normal Mapping (Calculate TBN Matrix)
-    float3 tangentNormal = normalMap.Sample(vertIn.fragTexCoord).xyz * 2.0 - 1.0;
-
-    float3 N_geom = normalize(vertIn.normal);
-    float3 T = normalize(vertIn.tangent.xyz);
-    T = normalize(T - dot(T, N_geom) * N_geom); // Re-orthogonalize (Gram-Schmidt)
-    float3 B = cross(N_geom, T) * vertIn.tangent.w;
-    float3x3 TBN = float3x3(T, B, N_geom);
-
-    float3 N = normalize(mul(tangentNormal, TBN));
+    float3 N = GetNormalFromMap(normalMap, vertIn.fragTexCoord, vertIn.worldPos, vertIn.normal);
 
     // 3. PBR Vectors
     float3 V = normalize(ubo.camPos - vertIn.worldPos);
-    float3 L = normalize(-ubo.light.direction.xyz);
+    float3 L = -normalize(ubo.light.direction.xyz);
     float3 H = normalize(V + L); // Halfway vector
 
     // 4. Base Reflectivity (F0)
@@ -140,7 +159,7 @@ float4 fragMain(VSOutput vertIn) : SV_TARGET {
     // 5. Cook-Torrance BRDF Equation
     float NDF = DistributionGGX(N, H, roughness);
     float G   = GeometrySmith(N, V, L, roughness);
-    float3 F  = fresnelSchlick(max(dot(H, V), 0.0), F0);
+    float3 F  = FresnelSchlick(max(dot(H, V), 0.0), F0);
 
     float3 numerator    = NDF * G * F;
     float denominator = 4.0 * max(dot(N, V), 0.0) * max(dot(N, L), 0.0) + 0.0001;
@@ -168,7 +187,7 @@ float4 fragMain(VSOutput vertIn) : SV_TARGET {
 
     // 9. HDR Tonemapping (Reinhard) & Gamma Correction
     color = color / (color + float3(1.0, 1.0, 1.0));
-    color = pow(color, float3(1.0/2.2, 1.0/2.2, 1.0/2.2));
+    // color = pow(color, float3(1.0/2.2, 1.0/2.2, 1.0/2.2));
 
     return float4(color, albedoTex.a);
 }

@@ -17,7 +17,13 @@ namespace factory
             .shaderPath = "../mvel/shaders/pbr.spv"
         };
 
+        PipelineConfig pbrconfigNormal
+        {
+            .name = "pbr_normal",
+            .shaderPath = "../mvel/shaders/pbr_normal.spv"
+        };
         uint32_t pbrPipeline =  PipelineManager::get().createPipeline(pbrconfig);
+        uint32_t pbrNormalPipeline =  PipelineManager::get().createPipeline(pbrconfigNormal);
 
         glfwSetInputMode(MvelEngine::get().window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     }
@@ -37,6 +43,11 @@ namespace factory
         c.AddComponent(silverwolf, NameComponent{.name = "silverwolf"});
         c.AddComponent(silverwolf, Transform{glm::vec3(0.0f, 0.0f, 0.0f)});
         c.AddComponent(silverwolf, RenderComponent{.pipelineID = 0, .modelID = loadAssimpModel("../assets/models/silverwolf/source/SilverWolfV2.fbx")});
+
+        Entity sphere = createEntity();
+        c.AddComponent(sphere, NameComponent{.name = "sphere"});
+        c.AddComponent(sphere, Transform{glm::vec3(0.0f, 0.0f, 0.0f)});
+        c.AddComponent(sphere, RenderComponent{.pipelineID = 0, .modelID = loadAssimpModel("../assets/models/buga-sphere/source/Buga_Sphere_GEO.fbx")});
     }
 
     void TestScene::onExit()

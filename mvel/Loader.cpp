@@ -66,7 +66,7 @@ namespace mvel
     }
 
     // Helper : Charge une texture unique sur le GPU
-    static uint32_t loadSingleTexture(const std::string& texPath, const aiScene* scene, const std::string& base_dir)
+    static uint32_t loadSingleTexture(const std::string& texPath, const aiScene* scene, const std::string& base_dir, VkFormat format)
     {
         if (texPath.empty()) return 0;
 
@@ -82,11 +82,11 @@ namespace mvel
 
         if (embeddedTex) {
             size_t size = (embeddedTex->mHeight == 0) ? embeddedTex->mWidth : embeddedTex->mWidth * embeddedTex->mHeight * 4;
-            return rm.createTextureImageFromMemory(embeddedTex->pcData, size, embeddedTex->mFilename.C_Str());
+            return rm.createTextureImageFromMemory(embeddedTex->pcData, size, embeddedTex->mFilename.C_Str(), format);
         } else {
             std::string fullPath = base_dir + texPath;
             try {
-                uint32_t id = rm.createTextureImage(fullPath);
+                uint32_t id = rm.createTextureImage(fullPath, format);
                 std::cout << "  [Mat] Loaded: " << texPath << " (ID: " << id << ")" << std::endl;
                 return id;
             } catch (const std::exception& e) {
@@ -143,7 +143,7 @@ namespace mvel
             materialName, base_dir,
             { "basecolor", "diffuse", "albedo", "col" }
         );
-        mat.diffuseID = loadSingleTexture(diffPath, scene, base_dir);
+        mat.diffuseID = loadSingleTexture(diffPath, scene, base_dir, VK_FORMAT_R8G8B8A8_SRGB);
 
         // 2. Metallic
         std::string metalPath = findTexturePath(
@@ -152,7 +152,7 @@ namespace mvel
             materialName, base_dir,
             { "metallic", "metal" }
         );
-        mat.metallicID = loadSingleTexture(metalPath, scene, base_dir);
+        mat.metallicID = loadSingleTexture(metalPath, scene, base_dir, VK_FORMAT_R8G8B8A8_UNORM);
 
         // 3. Roughness
         std::string roughPath = findTexturePath(
@@ -161,7 +161,7 @@ namespace mvel
             materialName, base_dir,
             { "roughness", "rough" }
         );
-        mat.roughnessID = loadSingleTexture(roughPath, scene, base_dir);
+        mat.roughnessID = loadSingleTexture(roughPath, scene, base_dir, VK_FORMAT_R8G8B8A8_UNORM);
 
         // 4. Normal
         std::string normPath = findTexturePath(
@@ -170,7 +170,7 @@ namespace mvel
             materialName, base_dir,
             { "normal", "norm", "nrm" }
         );
-        mat.normalID = loadSingleTexture(normPath, scene, base_dir);
+        mat.normalID = loadSingleTexture(normPath, scene, base_dir, VK_FORMAT_R8G8B8A8_UNORM);
 
         //store mat in cache
         uint32_t id = static_cast<uint32_t>(rm.materials.size());
@@ -223,21 +223,21 @@ namespace mvel
                 // --- Tangents & Bitangents (NEW) ---
                 if (ai_mesh->HasTangentsAndBitangents()) {
                     glm::vec3 localTangent(ai_mesh->mTangents[j].x, ai_mesh->mTangents[j].y, ai_mesh->mTangents[j].z);
-                    glm::vec3 localBitangent(ai_mesh->mBitangents[j].x, ai_mesh->mBitangents[j].y, ai_mesh->mBitangents[j].z);
+                    // glm::vec3 localBitangent(ai_mesh->mBitangents[j].x, ai_mesh->mBitangents[j].y, ai_mesh->mBitangents[j].z);
 
-                    // Transform to world space using the normalMatrix
-                    glm::vec3 t = glm::normalize(normalMatrix * localTangent);
-                    glm::vec3 b = glm::normalize(normalMatrix * localBitangent);
-                    glm::vec3 n = vertex.normal;
+                    // // Transform to world space using the normalMatrix
+                    // glm::vec3 t = glm::normalize(normalMatrix * localTangent);
+                    // glm::vec3 b = glm::normalize(normalMatrix * localBitangent);
+                    // glm::vec3 n = vertex.normal;
 
-                    // Gram-Schmidt orthogonalize (Ensures T is perfectly perpendicular to N)
-                    t = glm::normalize(t - n * glm::dot(n, t));
+                    // // Gram-Schmidt orthogonalize (Ensures T is perfectly perpendicular to N)
+                    // t = glm::normalize(t - n * glm::dot(n, t));
 
-                    // Calculate Handedness / Bitangent sign (W component)
-                    // If the cross product of N and T points away from B, we need to flip the bitangent in the shader
-                    float w = (glm::dot(glm::cross(n, t), b) < 0.0f) ? -1.0f : 1.0f;
+                    // // Calculate Handedness / Bitangent sign (W component)
+                    // // If the cross product of N and T points away from B, we need to flip the bitangent in the shader
+                    // float w = (glm::dot(glm::cross(n, t), b) < 0.0f) ? -1.0f : 1.0f;
 
-                    vertex.tangent = glm::vec4(t, w);
+                    vertex.tangent = glm::vec4(localTangent, 1);
                 } else {
                     // Fallback if mesh has no UVs to generate tangents from
                     vertex.tangent = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);

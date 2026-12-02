@@ -35,8 +35,8 @@ namespace mvel
 
             const Mesh &getMesh(uint32_t index);
             uint32_t createMesh(const std::vector<Vertex>&, const std::vector<uint32_t>&);
-            uint32_t createTextureImage(std::string path);
-            uint32_t createTextureImageFromMemory(const void* buffer, size_t bufferSize, const std::string &path);
+            uint32_t createTextureImage(std::string path, VkFormat format = VK_FORMAT_R8G8B8A8_SRGB);
+            uint32_t createTextureImageFromMemory(const void* buffer, size_t bufferSize, const std::string &path, VkFormat format);
 
             Buffer createUniformBuffer(vk::DeviceSize size);
             Buffer createStorageBuffer(vk::DeviceSize size);
