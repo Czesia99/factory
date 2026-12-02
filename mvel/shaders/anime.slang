@@ -64,7 +64,7 @@ static const float gammaExponent = 1.0; // The sRGB swapchain handles encoding.
 static const float skinSaturationBoost = 2.0;
 static const bool skinMaskDebug = false;
 
-static const float outlineThickness = 0.01;
+static const float outlineThickness = 0.001;
 static const float outlineDarkness = 0.5;
 static const float outlineLightInfluence = 0.5;
 static const float outlineMaxBrightness = 1.0;
@@ -156,7 +156,8 @@ float4 fragMain(VSOutput input) : SV_Target
 #if ANIME_OUTLINE
     float3 outline = diffuseColor * outlineDarkness;
     outline *= lerp(float3(1.0), lighting, outlineLightInfluence);
-    return float4(min(float3(outlineMaxBrightness), outline), 1.0);
+    // return float4(min(float3(outlineMaxBrightness), outline), 1.0);
+    return float4(0.0, 0.0, 0.0, 1.0);
 #else
     float3 lit = diffuseColor * (ambientColor * adjustSat(ambientTint, tintStrength) + lighting);
     lit *= lerp(float3(1.0), adjustSat(shadowTint, tintStrength), 1.0 - band);

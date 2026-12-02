@@ -456,6 +456,36 @@ namespace mvel
             }
         }
 
+        // const uint32_t animeID = _pipelineManager->getPipelineID("anime");
+        // const uint32_t outlineID = _pipelineManager->getPipelineID("anime_outline");
+        // const auto& outline = _pipelineManager->getPipeline(outlineID);
+        // const auto graphics = vk::PipelineBindPoint::eGraphics;
+
+        // cmd.bindPipeline(graphics, *outline.pipeline);
+        // cmd.bindDescriptorSets(graphics, *outline.pipelineLayout, 0, *globalDescriptorSets[frameIndex], nullptr);
+
+        // for (uint32_t i = 0; i < items.size(); ++i)
+        // {
+        //     const RenderItem& item = items[i];
+        //     if (item.pipelineID != animeID)
+        //         continue;
+
+        //     ObjectPushConstants push{ .objectIndex = i };
+        //     cmd.pushConstants(*outline.pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0, sizeof(push), &push);
+
+        //     const auto& meshes = _resourceManager->models.at(item.modelID);
+        //     for (const auto& meshItem : meshes)
+        //     {
+        //         const Mesh& mesh = _resourceManager->getMesh(meshItem.meshID);
+        //         cmd.bindVertexBuffers(0, vk::Buffer(mesh.vertexBuffer.buffer), { 0 });
+        //         cmd.bindIndexBuffer(vk::Buffer(mesh.indexBuffer.buffer), 0, vk::IndexType::eUint32);
+
+        //         cmd.bindDescriptorSets(graphics, *outline.pipelineLayout, 1,
+        //                             getMaterialSet(outlineID, meshItem.matID), nullptr);
+        //         cmd.drawIndexed(mesh.indexCount, 1, 0, 0, 0);
+        //     }
+        // }
+
         cmd.endRendering();
 
         if (showEditor)

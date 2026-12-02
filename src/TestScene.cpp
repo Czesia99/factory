@@ -25,6 +25,13 @@ namespace factory
             .shaderPath = "../mvel/shaders/anime.spv"
         });
 
+        PipelineManager::get().createPipeline({
+            .name = "anime_outline",
+            .shaderPath = "../mvel/shaders/anime_outline.spv",
+            // .polygonMode = vk::PolygonMode::eLine,
+            .cullMode = vk::CullModeFlagBits::eBack,
+        });
+
         glfwSetInputMode(MvelEngine::get().window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     }
 
@@ -42,13 +49,12 @@ namespace factory
 
         Entity silverwolf = createEntity();
         c.AddComponent(silverwolf, NameComponent{.name = "silverwolf"});
-        c.AddComponent(silverwolf, Transform{glm::vec3(0.0f, 0.0f, 0.0f)});
+        c.AddComponent(silverwolf, Transform{glm::vec3(0.0f, 1.0f, 0.0f)});
         c.AddComponent(silverwolf, RenderComponent{.pipelineID = anime, .modelID = loadAssimpModel("../assets/models/silverwolf/source/SilverWolfV2.fbx")});
-
-        Entity sphere = createEntity();
-        c.AddComponent(sphere, NameComponent{.name = "sphere"});
-        c.AddComponent(sphere, Transform{glm::vec3(0.0f, 0.0f, 0.0f)});
-        c.AddComponent(sphere, RenderComponent{.pipelineID = 0, .modelID = loadAssimpModel("../assets/models/buga-sphere/source/Buga_Sphere_GEO.fbx")});
+        Entity kafka = createEntity();
+        c.AddComponent(kafka, NameComponent{.name = "kafka"});
+        c.AddComponent(kafka, Transform{.position = glm::vec3(1.0f, 1.0f, 0.0f), .scale = glm::vec3(0.1f)});
+        c.AddComponent(kafka, RenderComponent{.pipelineID = anime, .modelID = loadAssimpModel("../assets/models/star-rail-kafka/source/KafkaV0.fbx")});
     }
 
     void TestScene::onExit()
