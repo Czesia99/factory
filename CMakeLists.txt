@@ -73,6 +73,7 @@ set(SRC
     mvel/ecs/EntityManager.cpp
     mvel/ecs/systems/RenderSystem.cpp
     src/TestScene.cpp
+    src/Clouds.cpp
 )
 
 set(IMGUI_SRC

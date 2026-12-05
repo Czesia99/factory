@@ -6,6 +6,8 @@
 #include <glm/glm.hpp>
 #include <glm/gtx/hash.hpp>
 
+#include <cstdint>
+
 namespace mvel
 {
     struct Vertex
@@ -33,6 +35,23 @@ namespace mvel
             return pos == other.pos && normal == other.normal && texCoord == other.texCoord && tangent == other.tangent;
         }
     };
+
+    struct Shape
+    {
+        std::string name;
+        std::vector<Vertex> vertices;
+        std::vector<uint32_t> indices;
+    };
+
+    // struct Cube : Shape
+    // {
+    //     Cube() : Shape{"mvel_cube", cube_vertices, cube_indices}{}
+    // };
+
+    // struct Plane : Shape
+    // {
+    //     Plane() : Shape{"mvel_plane", plane_vertices, plane_indices}{};
+    // };
 
     const std::vector<Vertex> cube_vertices = {
         // Right (+X)
@@ -70,6 +89,19 @@ namespace mvel
         {{-1.0f, -1.0f, -1.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f}},
         {{-1.0f,  1.0f, -1.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 0.0f}},
         {{ 1.0f,  1.0f, -1.0f}, {0.0f, 0.0f, -1.0f}, {1.0f, 0.0f}},
+    };
+
+    const std::vector<Vertex> plane_vertices = {
+        // Top (+Y)
+        {{-1.0f,  1.0f,  1.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 1.0f}},
+        {{ 1.0f,  1.0f,  1.0f}, {0.0f, 1.0f, 0.0f}, {1.0f, 1.0f}},
+        {{ 1.0f,  1.0f, -1.0f}, {0.0f, 1.0f, 0.0f}, {1.0f, 0.0f}},
+        {{-1.0f,  1.0f, -1.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f}},
+    };
+
+    const std::vector<uint32_t> plane_indices = {
+        0, 1, 2,
+        0, 2, 3,
     };
 
     const std::vector<uint32_t> cube_indices = {

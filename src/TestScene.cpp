@@ -9,7 +9,6 @@ namespace factory
     {
         // uint32_t flotex = ResourceManager::get().createTextureImage("../assets/textures/flo.jpg");
         // uint32_t cubemesh = ResourceManager::get().createMesh(cube_vertices, cube_indices);
-        uint32_t defaultPipeline = PipelineManager::get().getPipelineID("default");
 
         PipelineManager::get().createPipeline({
             .name = "pbr",
