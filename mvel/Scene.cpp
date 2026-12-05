@@ -1,5 +1,5 @@
 #include "Scene.hpp"
-#include "Loader.hpp"
+#include <mvel/loaders/AssimpLoader.hpp>
 #include "MvelEngine.hpp"
 #include <algorithm>
 
@@ -33,7 +33,6 @@ namespace mvel
     void Scene::onSetup()
     {
         uint32_t flotex = ResourceManager::get().createTextureImage("../assets/textures/flo.jpg");
-        uint32_t mesh = ResourceManager::get().createMesh(cube_vertices, cube_indices);
         uint32_t defaultPipeline = PipelineManager::get().getPipelineID("default");
 
         glfwSetInputMode(MvelEngine::get().window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);

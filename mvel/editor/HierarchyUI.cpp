@@ -1,7 +1,7 @@
 #include "EditorUI.hpp"
-#include <mvel/Loader.hpp>
 #include <mvel/MvelEngine.hpp>
 #include <mvel/ecs/components/Name.hpp>
+#include <mvel/loaders/AssimpLoader.hpp>
 #include <ImGuiFileDialog.h>
 #include <assimp/Importer.hpp>
 #include <misc/cpp/imgui_stdlib.h>

@@ -1,7 +1,7 @@
 #include "Instance.hpp"
 #include <GLFW/glfw3.h>
 #include "Debug.hpp"
-#include <mvel/Utils.hpp>
+#include <mvel/tools/Utils.hpp>
 
 namespace mvel
 {

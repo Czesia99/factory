@@ -6,8 +6,8 @@
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_vulkan.h"
 
-#include <mvel/Utils.hpp>
-#include <mvel/Vertex.hpp>
+#include <mvel/tools/Utils.hpp>
+#include <mvel/shapes/cube.hpp>
 
 namespace mvel
 {

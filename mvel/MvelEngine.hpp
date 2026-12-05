@@ -2,7 +2,7 @@
 
 #include <GLFW/glfw3.h>
 #include "vkapi/VulkanContext.hpp"
-#include "Utils.hpp"
+#include <mvel/tools/Utils.hpp>
 #include "Scene.hpp"
 #include <mvel/editor/EditorUI.hpp>
 #include <mvel/ecs/Coordinator.hpp>

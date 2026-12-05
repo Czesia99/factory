@@ -1,7 +1,10 @@
 #include "Clouds.hpp"
 #include <mvel/MvelEngine.hpp>
-#include <mvel/Loader.hpp>
+#include <mvel/loaders/AssimpLoader.hpp>
+#include <mvel/loaders/ShapeLoader.hpp>
 #include <print>
+
+#include <mvel/shapes/plane.hpp>
 
 namespace factory
 {
@@ -56,7 +59,6 @@ namespace factory
         c.AddComponent(plane, NameComponent{.name = "plane"});
         c.AddComponent(plane, Transform{.position = glm::vec3(0.0f, -1.0f, 0.0f), .scale = glm::vec3(10.0f, 0.0f, 10.0f)});
         c.AddComponent(plane, RenderComponent{.pipelineID = pbr, .modelID = planeModelID});
-
     }
 
     void Clouds::onExit()

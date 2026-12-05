@@ -1,6 +1,6 @@
 #include "TestScene.hpp"
 #include <mvel/MvelEngine.hpp>
-#include <mvel/Loader.hpp>
+#include <mvel/loaders/AssimpLoader.hpp>
 #include <print>
 
 namespace factory

@@ -1,5 +1,5 @@
-#include "Device.hpp"
-#include "../Utils.hpp"
+#include <mvel/vkapi/Device.hpp>
+#include <mvel/tools/Utils.hpp>
 
 namespace mvel
 {

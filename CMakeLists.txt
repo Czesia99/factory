@@ -69,7 +69,8 @@ set(SRC
     mvel/editor/SettingsUI.cpp
     mvel/editor/HierarchyUI.cpp
     mvel/editor/MaterialUI.cpp
-    mvel/Loader.cpp
+    mvel/loaders/AssimpLoader.cpp
+    mvel/loaders/ShapeLoader.cpp
     mvel/ecs/EntityManager.cpp
     mvel/ecs/systems/RenderSystem.cpp
     src/TestScene.cpp

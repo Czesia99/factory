@@ -8,7 +8,7 @@
 #include "Pipeline.hpp"
 #include "ResourceManager.hpp"
 #include "Renderer.hpp"
-#include <mvel/Utils.hpp>
+#include <mvel/tools/Utils.hpp>
 
 namespace mvel
 {

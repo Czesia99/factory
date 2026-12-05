@@ -1,5 +1,6 @@
-#include "Loader.hpp"
-#include "MvelEngine.hpp"
+#include <mvel/loaders/AssimpLoader.hpp>
+#include <mvel/MvelEngine.hpp>
+#include <mvel/tools/Utils.hpp>
 
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
@@ -11,7 +12,6 @@
 #include <string>
 #include <algorithm>
 #include <vector>
-#include "Utils.hpp"
 #include <filesystem>
 
 namespace mvel
@@ -211,21 +211,21 @@ namespace mvel
                 // --- Tangents & Bitangents (NEW) ---
                 if (ai_mesh->HasTangentsAndBitangents()) {
                     glm::vec3 localTangent(ai_mesh->mTangents[j].x, ai_mesh->mTangents[j].y, ai_mesh->mTangents[j].z);
-                    // glm::vec3 localBitangent(ai_mesh->mBitangents[j].x, ai_mesh->mBitangents[j].y, ai_mesh->mBitangents[j].z);
+                    glm::vec3 localBitangent(ai_mesh->mBitangents[j].x, ai_mesh->mBitangents[j].y, ai_mesh->mBitangents[j].z);
 
-                    // // Transform to world space using the normalMatrix
-                    // glm::vec3 t = glm::normalize(normalMatrix * localTangent);
-                    // glm::vec3 b = glm::normalize(normalMatrix * localBitangent);
-                    // glm::vec3 n = vertex.normal;
+                    // Transform to world space using the normalMatrix
+                    glm::vec3 t = glm::normalize(normalMatrix * localTangent);
+                    glm::vec3 b = glm::normalize(normalMatrix * localBitangent);
+                    glm::vec3 n = vertex.normal;
 
-                    // // Gram-Schmidt orthogonalize (Ensures T is perfectly perpendicular to N)
-                    // t = glm::normalize(t - n * glm::dot(n, t));
+                    // Gram-Schmidt orthogonalize (Ensures T is perfectly perpendicular to N)
+                    t = glm::normalize(t - n * glm::dot(n, t));
 
-                    // // Calculate Handedness / Bitangent sign (W component)
-                    // // If the cross product of N and T points away from B, we need to flip the bitangent in the shader
-                    // float w = (glm::dot(glm::cross(n, t), b) < 0.0f) ? -1.0f : 1.0f;
+                    // Calculate Handedness / Bitangent sign (W component)
+                    // If the cross product of N and T points away from B, we need to flip the bitangent in the shader
+                    float w = (glm::dot(glm::cross(n, t), b) < 0.0f) ? -1.0f : 1.0f;
 
-                    vertex.tangent = glm::vec4(localTangent, 1);
+                    vertex.tangent = glm::vec4(localTangent, w);
                 } else {
                     // Fallback if mesh has no UVs to generate tangents from
                     vertex.tangent = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);
@@ -291,45 +291,13 @@ namespace mvel
         std::cout << "==========================================\n" << std::endl;
 
         std::vector<MeshItem> meshes;
-        // The last entry is the fallback for meshes with an invalid material index.
+
         std::vector<std::optional<uint32_t>> materialIDs(static_cast<std::size_t>(scene->mNumMaterials) + 1);
         processNode(scene->mRootNode, scene, glm::mat4(1.0f), base_dir, meshes, materialIDs);
 
         uint32_t id = static_cast<uint32_t>(rm.models.size());
         rm.models[id] = std::move(meshes);
         rm.modelPathIndex[path] = id;
-        return id;
-    }
-
-    uint32_t loadShapeModel(const Shape &shape)
-    {
-        auto &rm = MvelEngine::get().vctx.resourceManager;
-
-        auto it = rm.modelPathIndex.find(shape.name);
-        if (it != rm.modelPathIndex.end())
-        {
-            status("RESOURCE MANAGER", "Model found in cache [" + shape.name + "]");
-            return it->second;
-        }
-
-        const uint32_t meshID = rm.createMesh(shape.vertices, shape.indices);
-        Material material{
-            .diffuseID = 0,
-            .metallicID = 0,
-            .roughnessID = 0,
-            .normalID = 0,
-            .name = shape.name + "_material",
-        };
-        const uint32_t matID = static_cast<uint32_t>(rm.materials.size());
-        rm.materials.emplace(matID, std::move(material));
-
-        std::vector<MeshItem> meshes;
-        meshes.push_back({meshID, matID});
-        // The last entry is the fallback for meshes with an invalid material index.
-
-        uint32_t id = static_cast<uint32_t>(rm.models.size());
-        rm.models[id] = std::move(meshes);
-        rm.modelPathIndex[shape.name] = id;
         return id;
     }
 }
