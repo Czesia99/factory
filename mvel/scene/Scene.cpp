@@ -40,9 +40,7 @@ namespace mvel
 
     void Scene::onSetup()
     {
-        uint32_t flotex = ResourceManager::get().createTextureImage("../assets/textures/flo.jpg");
-        uint32_t defaultPipeline = PipelineManager::get().getPipelineID("default");
-
+        skybox.setSkybox("../assets/skybox01/");
         glfwSetInputMode(MvelEngine::get().window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     }
 

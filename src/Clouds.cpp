@@ -11,35 +11,18 @@
 #include <glm/vec3.hpp>
 #include <cstdint>
 
+#include <mvel/shapes/cube.hpp>
 #include <mvel/shapes/plane.hpp>
+
+#include <glm/common.hpp>
+#include <glm/vec4.hpp>
+
 
 namespace factory
 {
     void Clouds::onSetup()
     {
         skybox.setSkybox("../assets/skybox01/");
-        PipelineManager::get().createPipeline({
-            .name = "pbr",
-            .shaderPath = "../mvel/shaders/pbr.spv"
-        });
-
-        PipelineManager::get().createPipeline({
-            .name = "pbr_normal",
-            .shaderPath = "../mvel/shaders/pbr_normal.spv"
-        });
-
-        PipelineManager::get().createPipeline({
-            .name = "anime",
-            .shaderPath = "../mvel/shaders/anime.spv"
-        });
-
-        PipelineManager::get().createPipeline({
-            .name = "anime_outline",
-            .shaderPath = "../mvel/shaders/anime_outline.spv",
-            // .polygonMode = vk::PolygonMode::eLine,
-            .cullMode = vk::CullModeFlagBits::eBack,
-        });
-
         glfwSetInputMode(MvelEngine::get().window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     }
 
@@ -47,13 +30,15 @@ namespace factory
     {
         status("CLOUDSCENE", "enter cloud scene");
         uint32_t pbr = PipelineManager::get().getPipelineID("pbr");
+        uint32_t wireframe = PipelineManager::get().getPipelineID("wireframe");
         // uint32_t anime = PipelineManager::get().getPipelineID("anime");
         auto &c = MvelEngine::get().coordinator;
 
-        Entity ak = createEntity();
-        c.AddComponent(ak, NameComponent{.name = "ak47"});
-        c.AddComponent(ak, Transform{glm::vec3(0.0f, 0.0f, 0.0f)});
-        c.AddComponent(ak, RenderComponent{.pipelineID = pbr, .modelID = loadAssimpModel("../assets/models/ak47/ak.obj")});
+        const Shape cubeShape{
+            "mvel_cube",
+            cube_vertices,
+            cube_indices
+        };
 
         const Shape planeShape{
             "mvel_plane",
@@ -62,11 +47,30 @@ namespace factory
         };
 
         uint32_t planeModelID = loadShapeModel(planeShape);
+        uint32_t cubeModelID = loadShapeModel(cubeShape);
 
         Entity plane = createEntity();
         c.AddComponent(plane, NameComponent{.name = "plane"});
         c.AddComponent(plane, Transform{.position = glm::vec3(0.0f, -1.0f, 0.0f), .scale = glm::vec3(10.0f, 0.0f, 10.0f)});
         c.AddComponent(plane, RenderComponent{.pipelineID = 0, .modelID = planeModelID});
+
+        cube = createEntity();
+        c.AddComponent(cube, NameComponent{.name = "cube"});
+        c.AddComponent(cube, Transform{});
+        c.AddComponent(cube, RenderComponent{.pipelineID = wireframe, .modelID = cubeModelID});
+
+        glm::vec3 boundsMin = cube_vertices.front().pos;
+        glm::vec3 boundsMax = cube_vertices.front().pos;
+
+        for (const Vertex& vertex : cube_vertices)
+        {
+            boundsMin = glm::min(boundsMin, vertex.pos);
+            boundsMax = glm::max(boundsMax, vertex.pos);
+        }
+
+        glm::vec3 center = (boundsMin + boundsMax) * 0.5f;
+        glm::vec3 size = boundsMax - boundsMin;
+        glm::vec3 halfExtents = size * 0.5f;
     }
 
     void Clouds::onExit()
@@ -82,6 +86,26 @@ namespace factory
         //     glm::mat4 model = glm::translate(glm::mat4(1.0f), glm::vec3(i * 1.5f, 0.0f, - 4.0f));
         //     objects[i].transform = glm::rotate(modelMatrix, elapsed * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
         // }
+
+        auto& c = MvelEngine::get().coordinator;
+        const auto& transform = c.GetComponent<Transform>(cube);
+        const glm::mat4 model = transform.getModelMatrix();
+
+        boundsMin = glm::vec3(model * glm::vec4(cube_vertices.front().pos, 1.0f));
+        boundsMax = boundsMin;
+
+        for (const Vertex& vertex : cube_vertices)
+        {
+            const glm::vec3 worldPosition = glm::vec3(model * glm::vec4(vertex.pos, 1.0f));
+
+            boundsMin = glm::min(boundsMin, worldPosition);
+            boundsMax = glm::max(boundsMax, worldPosition);
+        }
+
+        auto& renderer = MvelEngine::get().vctx.renderer;
+
+        renderer.debugBoundsMin = boundsMin;
+        renderer.debugBoundsMax = boundsMax;
 
         auto& input = MvelEngine::get().inputManager;
         if (input.isPressed(GLFW_KEY_GRAVE_ACCENT))  MvelEngine::get().editor.swapMode();

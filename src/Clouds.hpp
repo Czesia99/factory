@@ -8,6 +8,10 @@ namespace factory
 
     class Clouds : public Scene
     {
+        private:
+            Entity cube{};
+            glm::vec3 boundsMin{};
+            glm::vec3 boundsMax{};
         public:
             void onEnter() override;
             void onExit() override;

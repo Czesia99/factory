@@ -12,8 +12,6 @@ namespace mvel
     {
         _swapchain = swapchain;
         _device = device;
-
-        createPipeline();
     }
 
     PipelineManager& PipelineManager::get()

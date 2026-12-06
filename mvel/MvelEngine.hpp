@@ -49,10 +49,10 @@ namespace mvel
             MvelEngine() { initWindow(); initEngine(); }
             void initWindow();
             void initEngine();
+            void initDefaults();
             void mainLoop();
             void waitIdle();
             void cleanup();
-
             void loadScene(Scene* scene);
 
             static void framebufferResizeCallback(GLFWwindow* window, int width, int height);

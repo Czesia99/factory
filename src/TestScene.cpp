@@ -16,28 +16,6 @@ namespace factory
     {
         // uint32_t flotex = ResourceManager::get().createTextureImage("../assets/textures/flo.jpg");
         // uint32_t cubemesh = ResourceManager::get().createMesh(cube_vertices, cube_indices);
-
-        PipelineManager::get().createPipeline({
-            .name = "pbr",
-            .shaderPath = "../mvel/shaders/pbr.spv"
-        });
-        PipelineManager::get().createPipeline({
-            .name = "pbr_normal",
-            .shaderPath = "../mvel/shaders/pbr_normal.spv"
-        });
-
-        PipelineManager::get().createPipeline({
-            .name = "anime",
-            .shaderPath = "../mvel/shaders/anime.spv"
-        });
-
-        PipelineManager::get().createPipeline({
-            .name = "anime_outline",
-            .shaderPath = "../mvel/shaders/anime_outline.spv",
-            // .polygonMode = vk::PolygonMode::eLine,
-            .cullMode = vk::CullModeFlagBits::eBack,
-        });
-
         glfwSetInputMode(MvelEngine::get().window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     }
 

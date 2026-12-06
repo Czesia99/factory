@@ -24,14 +24,6 @@ namespace mvel
         createCommandPool();
         createFrameData();
         status("RENDERER", "renderer initialized");
-
-        _pipelineManager->createPipeline({
-            .name = "skybox",
-            .shaderPath = "../mvel/shaders/skybox.spv",
-            .cullMode = vk::CullModeFlagBits::eNone,
-            .depthTest = false,
-            .depthWrite = false,
-        });
     }
 
     void Renderer::cleanupRenderObjects()
@@ -259,11 +251,16 @@ namespace mvel
     {
         if (uniformBuffers.empty()) return;
 
-        UniformBufferObject ubo{};
-        ubo.view   = camera.view;
-        ubo.proj   = camera.proj;
-        ubo.light  = light;
-        ubo.camPos = camera.pos;
+        UniformBufferObject ubo {
+            .view = camera.view,
+            .proj = camera.proj,
+            .light  = light,
+            .camPos = camera.pos,
+
+            .boundsMin = glm::vec4(debugBoundsMin, 0.0f),
+            .boundsMax = glm::vec4(debugBoundsMax, 0.0f)
+        };
+
         memcpy(uniformBuffers[currentImage].mapped, &ubo, sizeof(ubo));
 
         auto* dst = static_cast<ObjBufferObject*>(objectSSBOs[currentImage].mapped);

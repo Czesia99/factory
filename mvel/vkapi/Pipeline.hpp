@@ -64,11 +64,6 @@ namespace mvel
             vk::raii::DescriptorSetLayout createGlobalDescriptorSetLayout();
             vk::raii::DescriptorSetLayout createMaterialDescriptorSetLayout();
 
-
-            void listPipelines() {
-                std::cout <<"aaaaaaaaaaaaa" <<  nameIndex.size() << std::endl;
-            }
-
             const PipelineInstance &getPipeline(uint32_t id) const;
             const PipelineInstance &getPipelineByName(std::string &name) const;
             const uint32_t getPipelineID(const std::string &name) const;

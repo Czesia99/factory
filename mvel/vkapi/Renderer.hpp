@@ -29,6 +29,8 @@ namespace mvel
         alignas(16) DirLight light;
         alignas(16) glm::vec3 camPos;
 
+        alignas(16) glm::vec4 boundsMin;
+        alignas(16) glm::vec4 boundsMax;
     };
 
     struct ObjBufferObject {
@@ -65,7 +67,9 @@ namespace mvel
     {
         public:
             bool framebufferResized = false;
-
+            //test clouds
+            glm::vec3 debugBoundsMin{};
+            glm::vec3 debugBoundsMax{};
         private:
             Device* _device;
             Swapchain* _swapchain;

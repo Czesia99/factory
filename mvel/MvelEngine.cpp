@@ -59,7 +59,50 @@ namespace mvel
 
         coordinator.SetSystemSignature<RenderSystem>(signature);
 
+        initDefaults();
+    }
+
+    void MvelEngine::initDefaults()
+    {
+        vctx.pipelineManager.createPipeline();
+        vctx.pipelineManager.createPipeline({
+            .name = "pbr",
+            .shaderPath = "../mvel/shaders/pbr.spv"
+        });
+
+        vctx.pipelineManager.createPipeline({
+            .name = "pbr_normal",
+            .shaderPath = "../mvel/shaders/pbr_normal.spv"
+        });
+
+        vctx.pipelineManager.createPipeline({
+            .name = "wireframe",
+            .polygonMode = vk::PolygonMode::eLine,
+            .cullMode = vk::CullModeFlagBits::eNone
+        });
+
+        vctx.pipelineManager.createPipeline({
+            .name = "anime",
+            .shaderPath = "../mvel/shaders/anime.spv"
+        });
+
+        vctx.pipelineManager.createPipeline({
+            .name = "anime_outline",
+            .shaderPath = "../mvel/shaders/anime_outline.spv",
+            // .polygonMode = vk::PolygonMode::eLine,
+            .cullMode = vk::CullModeFlagBits::eBack,
+        });
+
+        vctx.pipelineManager.createPipeline({
+            .name = "skybox",
+            .shaderPath = "../mvel/shaders/skybox.spv",
+            .cullMode = vk::CullModeFlagBits::eNone,
+            .depthTest = false,
+            .depthWrite = false,
+        });
+
         vctx.resourceManager.createTextureImage("../assets/textures/texture0.jpg");
+
         addScene("default", new DefaultScene());
     }
 
@@ -121,7 +164,6 @@ namespace mvel
             }
         }
 
-        // scenes.clear();
         vctx.clean();
 
         glfwDestroyWindow(window);
