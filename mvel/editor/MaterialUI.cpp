@@ -1,9 +1,13 @@
 #include "EditorUI.hpp"
+#include "imgui.h"
+#include "imgui_impl_vulkan.h"
+#include <mvel/Material.hpp>
 #include <mvel/MvelEngine.hpp>
+#include <mvel/ecs/components/RenderComponent.hpp>
 #include <ImGuiFileDialog.h>
 
 #include <algorithm>
-#include <array>
+#include <iterator>
 #include <exception>
 #include <filesystem>
 #include <unordered_set>

@@ -1,5 +1,7 @@
 #include "EntityManager.hpp"
 
+#include <cassert>
+
 namespace mvel
 {
     EntityManager::EntityManager()

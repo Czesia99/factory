@@ -4,12 +4,22 @@
 #include "Swapchain.hpp"
 #include "Pipeline.hpp"
 #include "ResourceManager.hpp"
+#include "Buffer.h"
 #include "frames.h"
 #include "../Light.hpp"
-#include "../Vertex.hpp"
-#include <mvel/ecs/Entity.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
+#include <vulkan/vulkan_raii.hpp>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <initializer_list>
 #include <span>
+#include <unordered_map>
+#include <vector>
 #include <mvel/ecs/systems/RenderItem.hpp>
+#include <mvel/scene/Skybox.hpp>
 
 namespace mvel
 {
@@ -76,17 +86,12 @@ namespace mvel
             std::unordered_map<MaterialKey, vk::raii::DescriptorSet, MaterialKeyHash> materialSets;
             size_t objectCapacity = 0;
 
-            //skybox
-            uint32_t skyboxMeshID;
-            uint32_t skyboxMaterialID;
-            std::array<uint32_t, 6> skyboxMaterialIDs{};
-
         public:
             void init(Device *device, Swapchain *swapchain, PipelineManager *pipelineManager, ResourceManager *resourceManager);
-            void drawFrame(std::span<const RenderItem> items, const CameraData& camera, const DirLight& light, bool showEditor);
+            void drawFrame(std::span<const RenderItem> items, const CameraData& camera, const DirLight& light, const Skybox& skybox, bool showEditor);
             void createCommandPool();
             void createDescriptorPool();
-            void recordCommandBuffer(uint32_t imageIndex, std::span<const RenderItem> items, bool showEditor);
+            void recordCommandBuffer(uint32_t imageIndex, std::span<const RenderItem> items, const Skybox& skybox, bool showEditor);
             void createFrameData();
             void createUniformBuffers(std::vector<Buffer> &uniformBuffers);
             FrameData &currentFrame();

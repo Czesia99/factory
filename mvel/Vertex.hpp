@@ -1,12 +1,14 @@
 #pragma once
 
-#include <vulkan/vulkan_raii.hpp>
+#include <vulkan/vulkan.hpp>
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/glm.hpp>
 #include <glm/gtx/hash.hpp>
 
-#include <cstdint>
+#include <array>
+#include <cstddef>
+#include <functional>
 
 namespace mvel
 {

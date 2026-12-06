@@ -51,7 +51,7 @@ include_directories(${IMGUI_DIR} ${IMGUI_DIR}/backends ..)
 #SOURCES
 set(SRC
     src/main.cpp
-    mvel/stb.cpp
+    mvel/tools/stb.cpp
     mvel/vkapi/vma.cpp
     mvel/MvelEngine.cpp
     mvel/vkapi/Instance.cpp
@@ -63,8 +63,9 @@ set(SRC
     mvel/vkapi/ResourceManager.cpp
     mvel/vkapi/Renderer.cpp
     mvel/InputManager.cpp
-    mvel/Camera.cpp
-    mvel/Scene.cpp
+    mvel/scene/Camera.cpp
+    mvel/scene/Scene.cpp
+    mvel/scene/Skybox.cpp
     mvel/editor/EditorUI.cpp
     mvel/editor/SettingsUI.cpp
     mvel/editor/HierarchyUI.cpp

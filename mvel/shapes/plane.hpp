@@ -1,5 +1,8 @@
 #pragma once
-#include <mvel/shapes/shape.hpp>
+#include <mvel/Vertex.hpp>
+
+#include <cstdint>
+#include <vector>
 
 namespace mvel
 {

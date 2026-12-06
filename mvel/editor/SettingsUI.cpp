@@ -1,6 +1,11 @@
 #include "EditorUI.hpp"
+#include "imgui.h"
 #include <mvel/MvelEngine.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include <ImGuiFileDialog.h>
+#include <array>
+#include <exception>
+#include <filesystem>
 
 namespace mvel
 {
@@ -13,6 +18,7 @@ namespace mvel
         {
             cameraSettingsFrame(scene);
             lightSettingsFrame(scene);
+            skyboxSettingsFrame(scene);
             msaaSettingsFrame();
         }
         ImGui::End();
@@ -51,6 +57,117 @@ namespace mvel
             ImGui::DragFloat4("color", glm::value_ptr(light.color), 0.1f, 0.0f, 255.0f);
             ImGui::DragFloat4("ambient", glm::value_ptr(light.ambient), 0.1f);
         }
+    }
+
+    void EditorUI::skyboxSettingsFrame(Scene *scene)
+    {
+        namespace fs = std::filesystem;
+        static ImGuiFileDialog dialog;
+        static Scene* dialogScene = nullptr;
+        static std::optional<std::size_t> target;
+        static std::string browserError;
+        constexpr const char* dialogKey = "SkyboxResource";
+        constexpr std::size_t folderTarget = 6;
+        constexpr std::array<const char*, 6> faceLabels{
+            "+X (px.png)", "-X (nx.png)",
+            "+Y (py.png)", "-Y (ny.png)",
+            "+Z (pz.png)", "-Z (nz.png)"
+        };
+
+        if (dialogScene != scene)
+        {
+            if (dialog.isOpened())
+                dialog.close();
+            target.reset();
+            browserError.clear();
+            dialogScene = scene;
+        }
+
+        auto& skybox = scene->getSkybox();
+        auto& resources = MvelEngine::get().vctx.resourceManager;
+        std::optional<std::size_t> request;
+
+        if (ImGui::CollapsingHeader("Skybox", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            int configuredFaces = 0;
+            for (std::size_t face = 0; face < faceLabels.size(); ++face)
+                configuredFaces += skybox.getTextureID(face).has_value();
+
+            if (skybox.isLoaded())
+                ImGui::TextUnformatted("Skybox loaded");
+            else
+                ImGui::TextDisabled("No skybox rendered (%d/6 faces set).", configuredFaces);
+
+            if (!skybox.getFolder().empty())
+                ImGui::TextWrapped("Source folder: %s", skybox.getFolder().c_str());
+
+            if (ImGui::Button("Select Skybox Folder"))
+                request = folderTarget;
+            ImGui::TextWrapped("Folder files: px.png, nx.png, py.png, ny.png, pz.png, nz.png.");
+
+            if (!browserError.empty())
+                ImGui::TextWrapped("%s", browserError.c_str());
+
+            for (std::size_t face = 0; face < faceLabels.size(); ++face)
+            {
+                ImGui::PushID(static_cast<int>(face));
+                if (ImGui::TreeNode(faceLabels[face]))
+                {
+                    if (const auto textureID = skybox.getTextureID(face))
+                        drawTexturePreview(resources, *textureID);
+                    else
+                        ImGui::TextDisabled("No texture selected");
+
+                    if (ImGui::Button("Load Texture"))
+                        request = face;
+                    ImGui::TreePop();
+                }
+                ImGui::PopID();
+            }
+        }
+
+        if (request && !dialog.isOpened())
+        {
+            std::error_code error;
+            IGFD::FileDialogConfig config;
+            config.path = skybox.getFolder();
+            if (config.path.empty() || !fs::is_directory(fs::u8path(config.path), error))
+            {
+                if (fs::is_directory("../assets", error))
+                    config.path = "../assets";
+                else if (fs::is_directory("assets", error))
+                    config.path = "assets";
+                else
+                    config.path = ".";
+            }
+            config.flags = ImGuiFileDialogFlags_Modal | ImGuiFileDialogFlags_CaseInsensitiveExtentionFiltering
+                | ImGuiFileDialogFlags_DisableCreateDirectoryButton;
+            target = request;
+            browserError.clear();
+            const bool folder = *target == folderTarget;
+            dialog.openDialog(dialogKey, folder ? "Select Skybox Folder" : "Select Skybox Face Texture",
+                folder ? nullptr : "Images{.png,.jpg,.jpeg,.bmp,.tga,.psd,.gif,.hdr,.pic,.pnm,.ppm,.pgm}", config);
+        }
+
+        if (!dialog.display(dialogKey, ImGuiWindowFlags_NoDocking, ImVec2(500.0f, 350.0f)))
+            return;
+
+        if (dialog.isOk() && target)
+        {
+            try
+            {
+                if (*target == folderTarget)
+                    skybox.setSkybox(dialog.getCurrentPath());
+                else
+                    skybox.setFaceTexture(*target, dialog.getFilePathName(IGFD_ResultMode_KeepInputFile));
+            }
+            catch (const std::exception& error)
+            {
+                browserError = "Cannot load skybox: " + std::string(error.what());
+            }
+        }
+        dialog.close();
+        target.reset();
     }
 
     void EditorUI::msaaSettingsFrame()

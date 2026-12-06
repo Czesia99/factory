@@ -1,7 +1,7 @@
 #pragma once
 
 #include <array>
-#include <cassert>
+#include <cstdint>
 #include <queue>
 
 #include "Entity.hpp"

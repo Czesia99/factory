@@ -1,18 +1,30 @@
 #include <mvel/loaders/AssimpLoader.hpp>
+#include <mvel/Material.hpp>
+#include <mvel/MeshItem.hpp>
 #include <mvel/MvelEngine.hpp>
+#include <mvel/Vertex.hpp>
 #include <mvel/tools/Utils.hpp>
+#include <mvel/vkapi/ResourceManager.hpp>
 
 #include <assimp/Importer.hpp>
-#include <assimp/scene.h>
+#include <assimp/material.h>
+#include <assimp/matrix4x4.h>
+#include <assimp/mesh.h>
 #include <assimp/postprocess.h>
+#include <assimp/scene.h>
+#include <assimp/texture.h>
+#include <assimp/types.h>
 #include <glm/glm.hpp>
+#include <vulkan/vulkan_core.h>
+
+#include <cstddef>
+#include <exception>
+#include <filesystem>
 #include <iostream>
 #include <optional>
 #include <stdexcept>
-#include <string>
-#include <algorithm>
+#include <utility>
 #include <vector>
-#include <filesystem>
 
 namespace mvel
 {

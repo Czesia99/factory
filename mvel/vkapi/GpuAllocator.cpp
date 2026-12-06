@@ -1,5 +1,9 @@
 #include <mvel/vkapi/GpuAllocator.hpp>
 #include <mvel/tools/Utils.hpp>
+#include <array>
+#include <cstring>
+#include <stdexcept>
+#include <utility>
 
 namespace mvel
 {

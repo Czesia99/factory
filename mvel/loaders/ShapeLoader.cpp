@@ -1,18 +1,13 @@
 #include <mvel/loaders/ShapeLoader.hpp>
+#include <mvel/Material.hpp>
+#include <mvel/MeshItem.hpp>
 #include <mvel/MvelEngine.hpp>
 #include <mvel/tools/Utils.hpp>
+#include <mvel/vkapi/ResourceManager.hpp>
 
-#include <assimp/Importer.hpp>
-#include <assimp/scene.h>
-#include <assimp/postprocess.h>
-#include <glm/glm.hpp>
-#include <iostream>
-#include <optional>
-#include <stdexcept>
 #include <string>
-#include <algorithm>
+#include <utility>
 #include <vector>
-#include <filesystem>
 
 namespace mvel
 {

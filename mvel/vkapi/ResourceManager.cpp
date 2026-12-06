@@ -3,7 +3,13 @@
 #include <mvel/MvelEngine.hpp>
 
 #include <stb_image.h>
+#include <algorithm>
+#include <cmath>
+#include <cstring>
 #include <filesystem>
+#include <stdexcept>
+#include <system_error>
+#include <utility>
 
 namespace mvel
 {

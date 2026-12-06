@@ -2,10 +2,17 @@
 
 #include "GpuAllocator.hpp"
 #include "Device.hpp"
+#include "Buffer.h"
+#include <mvel/Material.hpp>
 #include <mvel/Mesh.hpp>
 #include <mvel/Vertex.hpp>
+#include <vulkan/vulkan_raii.hpp>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <string>
 #include <unordered_map>
+#include <vector>
 #include <mvel/MeshItem.hpp>
 
 namespace mvel

@@ -9,6 +9,7 @@
 #include "ResourceManager.hpp"
 #include "Renderer.hpp"
 #include <mvel/tools/Utils.hpp>
+#include <GLFW/glfw3.h>
 
 namespace mvel
 {

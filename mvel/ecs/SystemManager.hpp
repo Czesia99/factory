@@ -1,7 +1,9 @@
 #pragma once
 
-#include <set>
+#include <cassert>
 #include <memory>
+#include <set>
+#include <typeinfo>
 #include <unordered_map>
 
 #include "Entity.hpp"

@@ -1,7 +1,14 @@
 #include "TestScene.hpp"
 #include <mvel/MvelEngine.hpp>
+#include <mvel/ecs/components/Name.hpp>
+#include <mvel/ecs/components/RenderComponent.hpp>
+#include <mvel/ecs/components/Transform.hpp>
 #include <mvel/loaders/AssimpLoader.hpp>
-#include <print>
+#include <mvel/tools/Utils.hpp>
+#include <mvel/vkapi/Pipeline.hpp>
+#include <GLFW/glfw3.h>
+#include <glm/vec3.hpp>
+#include <cstdint>
 
 namespace factory
 {

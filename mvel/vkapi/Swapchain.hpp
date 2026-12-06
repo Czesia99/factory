@@ -2,10 +2,12 @@
 
 #define NOMINMAX
 #include <vulkan/vulkan_raii.hpp>
+#include <vector>
 
 #include "Device.hpp"
 #include "GpuAllocator.hpp"
 #include "WindowSurface.hpp"
+#include <GLFW/glfw3.h>
 
 namespace mvel
 {

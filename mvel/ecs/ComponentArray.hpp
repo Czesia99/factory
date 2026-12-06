@@ -1,7 +1,9 @@
 #pragma once
 
-#include <unordered_map>
+#include <array>
 #include <cassert>
+#include <cstddef>
+#include <unordered_map>
 
 #include "Entity.hpp"
 

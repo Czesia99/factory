@@ -1,6 +1,7 @@
 #include "EditorUI.hpp"
-#include <mvel/MvelEngine.hpp>
-#include <glm/gtc/type_ptr.hpp>
+#include "imgui.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_vulkan.h"
 
 namespace mvel
 {

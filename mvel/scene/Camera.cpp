@@ -1,4 +1,8 @@
-#include "Camera.hpp"
+#include <mvel/scene/Camera.hpp>
+#include <glm/geometric.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/trigonometric.hpp>
+#include <cmath>
 
 namespace mvel
 {

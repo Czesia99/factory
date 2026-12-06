@@ -1,8 +1,8 @@
 #include <iostream>
-#include <stdexcept>
+#include <exception>
 #include <cstdlib>
 
-#include "../mvel/MvelEngine.hpp"
+#include <mvel/MvelEngine.hpp>
 #include "TestScene.hpp"
 #include "Clouds.hpp"
 

@@ -1,8 +1,11 @@
 #pragma once
 
 #include "ComponentManager.hpp"
+#include "Entity.hpp"
 #include "EntityManager.hpp"
 #include "SystemManager.hpp"
+
+#include <memory>
 
 namespace mvel
 {

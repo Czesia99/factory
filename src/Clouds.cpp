@@ -1,8 +1,15 @@
 #include "Clouds.hpp"
 #include <mvel/MvelEngine.hpp>
+#include <mvel/ecs/components/Name.hpp>
+#include <mvel/ecs/components/RenderComponent.hpp>
+#include <mvel/ecs/components/Transform.hpp>
 #include <mvel/loaders/AssimpLoader.hpp>
 #include <mvel/loaders/ShapeLoader.hpp>
-#include <print>
+#include <mvel/tools/Utils.hpp>
+#include <mvel/vkapi/Pipeline.hpp>
+#include <GLFW/glfw3.h>
+#include <glm/vec3.hpp>
+#include <cstdint>
 
 #include <mvel/shapes/plane.hpp>
 
@@ -10,6 +17,7 @@ namespace factory
 {
     void Clouds::onSetup()
     {
+        skybox.setSkybox("../assets/skybox01/");
         PipelineManager::get().createPipeline({
             .name = "pbr",
             .shaderPath = "../mvel/shaders/pbr.spv"
@@ -58,7 +66,7 @@ namespace factory
         Entity plane = createEntity();
         c.AddComponent(plane, NameComponent{.name = "plane"});
         c.AddComponent(plane, Transform{.position = glm::vec3(0.0f, -1.0f, 0.0f), .scale = glm::vec3(10.0f, 0.0f, 10.0f)});
-        c.AddComponent(plane, RenderComponent{.pipelineID = pbr, .modelID = planeModelID});
+        c.AddComponent(plane, RenderComponent{.pipelineID = 0, .modelID = planeModelID});
     }
 
     void Clouds::onExit()

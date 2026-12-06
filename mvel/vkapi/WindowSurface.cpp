@@ -1,5 +1,6 @@
 #include "WindowSurface.hpp"
 #include <mvel/tools/Utils.hpp>
+#include <stdexcept>
 
 namespace mvel
 {

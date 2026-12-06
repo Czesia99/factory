@@ -1,9 +1,8 @@
 #pragma once
 
-#include <span>
-#include <glm/glm.hpp>
+#include <cstdint>
+#include <glm/mat4x4.hpp>
 #include "../Entity.hpp"
-#include "../components/RenderComponent.hpp"
 
 namespace mvel
 {

@@ -2,6 +2,8 @@
 
 #include "vkapi/Buffer.h"
 
+#include <cstdint>
+
 namespace mvel
 {
     struct Mesh

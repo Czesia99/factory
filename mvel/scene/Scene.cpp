@@ -1,7 +1,15 @@
-#include "Scene.hpp"
+#include <mvel/scene/Scene.hpp>
 #include <mvel/loaders/AssimpLoader.hpp>
-#include "MvelEngine.hpp"
+#include <mvel/MvelEngine.hpp>
+#include <mvel/ecs/components/RenderComponent.hpp>
+#include <mvel/ecs/components/Transform.hpp>
+#include <mvel/tools/Utils.hpp>
+#include <mvel/vkapi/Pipeline.hpp>
+#include <mvel/vkapi/ResourceManager.hpp>
+#include <GLFW/glfw3.h>
+#include <glm/vec3.hpp>
 #include <algorithm>
+#include <cstdint>
 
 namespace mvel
 {

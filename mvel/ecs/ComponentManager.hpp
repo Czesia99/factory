@@ -1,7 +1,10 @@
 #pragma once
 
-#include <unordered_map>
+#include <cassert>
 #include <memory>
+#include <typeinfo>
+#include <unordered_map>
+
 #include "Entity.hpp"
 #include "ComponentArray.hpp"
 

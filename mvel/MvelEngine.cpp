@@ -1,6 +1,12 @@
 #include "MvelEngine.hpp"
+#include <mvel/ecs/components/Name.hpp>
+#include <mvel/ecs/components/RenderComponent.hpp>
+#include <mvel/ecs/components/Transform.hpp>
+#include <mvel/tools/Utils.hpp>
+#include <mvel/vkapi/Renderer.hpp>
 #include <iostream>
 #include <chrono>
+#include <exception>
 
 #ifdef IMGUI_IMPL_VULKAN_USE_VOLK
 #define VOLK_IMPLEMENTATION
@@ -92,7 +98,7 @@ namespace mvel
                     .pos  = cam.settings.pos
                 };
 
-                vctx.renderer.drawFrame(renderSystem->items(), camData, activeScene->getLight(), editor.display);
+                vctx.renderer.drawFrame(renderSystem->items(), camData, activeScene->getLight(), activeScene->getSkybox(), editor.display);
             }
 
         }

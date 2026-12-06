@@ -5,7 +5,7 @@
 #include <limits>
 #include <algorithm>
 
-#include <mvel/tools/Utils.hpp>
+#include <GLFW/glfw3.h>
 
 namespace mvel
 {

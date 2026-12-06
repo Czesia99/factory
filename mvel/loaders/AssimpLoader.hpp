@@ -1,7 +1,6 @@
 #pragma once
 
-#include <mvel/Material.hpp>
-#include <mvel/ecs/components/RenderComponent.hpp>
+#include <cstdint>
 #include <string>
 
 namespace mvel

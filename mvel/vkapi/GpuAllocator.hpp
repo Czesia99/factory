@@ -1,6 +1,10 @@
 #pragma once
 
 #include <vma/include/vk_mem_alloc.h>
+#include <vulkan/vulkan_raii.hpp>
+#include <cstdint>
+#include <functional>
+#include <vector>
 
 #include "Instance.hpp"
 #include "Device.hpp"

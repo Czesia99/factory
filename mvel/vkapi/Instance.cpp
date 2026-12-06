@@ -2,6 +2,12 @@
 #include <GLFW/glfw3.h>
 #include "Debug.hpp"
 #include <mvel/tools/Utils.hpp>
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace mvel
 {

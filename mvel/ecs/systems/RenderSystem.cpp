@@ -1,5 +1,9 @@
 #include "RenderSystem.hpp"
 
+#include <mvel/ecs/Entity.hpp>
+#include <mvel/ecs/components/RenderComponent.hpp>
+#include <mvel/ecs/components/Transform.hpp>
+
 namespace mvel
 {
     void RenderSystem::Update(Coordinator& coordinator)

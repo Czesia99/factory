@@ -1,6 +1,6 @@
 #pragma once
 
-#include <mvel/Scene.hpp>
+#include <mvel/scene/Scene.hpp>
 
 namespace factory
 {

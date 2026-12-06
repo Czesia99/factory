@@ -1,20 +1,18 @@
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <unordered_map>
-#include <vulkan/vulkan_raii.hpp>
+#include <vulkan/vulkan.h>
 
 #include <mvel/ecs/Entity.hpp>
 #include <mvel/vkapi/VulkanContext.hpp>
 
-#include "imgui.h"
-#include "imgui_impl_glfw.h"
-#include "imgui_impl_vulkan.h"
-
 #include <GLFW/glfw3.h>
 
-#include <mvel/Scene.hpp>
+#include <mvel/scene/Scene.hpp>
 
 namespace mvel
 {
@@ -40,6 +38,7 @@ namespace mvel
             void settingsWin(Scene *scene);
             void cameraSettingsFrame(Scene *scene);
             void lightSettingsFrame(Scene *scene);
+            void skyboxSettingsFrame(Scene *scene);
             void msaaSettingsFrame();
         public:
             bool display = false;

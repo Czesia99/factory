@@ -1,7 +1,14 @@
 #pragma once
 
-#include <vector>
+#include <algorithm>
+#include <cctype>
+#include <cstddef>
+#include <cstdio>
 #include <fstream>
+#include <ios>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace mvel
 {

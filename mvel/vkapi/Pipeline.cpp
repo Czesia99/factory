@@ -2,6 +2,9 @@
 #include <mvel/Vertex.hpp>
 #include <mvel/tools/Utils.hpp>
 #include <mvel/MvelEngine.hpp>
+#include <array>
+#include <utility>
+#include <vector>
 
 namespace mvel
 {

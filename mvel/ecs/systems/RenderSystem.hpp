@@ -4,8 +4,8 @@
 
 #include "../SystemManager.hpp"
 #include "../Coordinator.hpp"
-#include <mvel/ecs/components/RenderComponent.hpp>
-#include <mvel/ecs/components/Transform.hpp>
+
+#include <vector>
 
 namespace mvel
 {

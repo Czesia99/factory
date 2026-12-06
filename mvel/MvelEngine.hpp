@@ -1,12 +1,15 @@
 #pragma once
 
 #include <GLFW/glfw3.h>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include "InputManager.hpp"
 #include "vkapi/VulkanContext.hpp"
-#include <mvel/tools/Utils.hpp>
-#include "Scene.hpp"
+#include <mvel/scene/Scene.hpp>
 #include <mvel/editor/EditorUI.hpp>
 #include <mvel/ecs/Coordinator.hpp>
-#include <mvel/ecs/components/Name.hpp>
 #include <mvel/ecs/systems/RenderSystem.hpp>
 
 namespace mvel

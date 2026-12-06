@@ -1,13 +1,16 @@
 #include "Renderer.hpp"
-#include <glm/gtc/matrix_transform.hpp>
-#include <chrono>
+#include <algorithm>
+#include <cassert>
+#include <cstring>
+#include <stdexcept>
+#include <utility>
 
 #include "imgui.h"
-#include "imgui_impl_glfw.h"
 #include "imgui_impl_vulkan.h"
 
+#include <mvel/Mesh.hpp>
+#include <mvel/MeshItem.hpp>
 #include <mvel/tools/Utils.hpp>
-#include <mvel/shapes/cube.hpp>
 
 namespace mvel
 {
@@ -21,33 +24,6 @@ namespace mvel
         createCommandPool();
         createFrameData();
         status("RENDERER", "renderer initialized");
-
-        //skybox
-        const std::string skyboxFolder = "../assets/skybox01/";
-        const std::array faceFiles{
-            "px.png", "nx.png", "py.png", "ny.png", "pz.png", "nz.png"
-        };
-
-        auto vertices = cube_vertices;
-        for (auto& vertex : vertices) {
-            if (vertex.normal.z < 0.0f) {
-                vertex.texCoord.x = 1.0f - vertex.texCoord.x;
-            }
-        }
-        skyboxMeshID = _resourceManager->createMesh(vertices, cube_indices);
-
-        for (std::size_t face = 0; face < faceFiles.size(); ++face) {
-            const auto textureID =
-                _resourceManager->createTextureImage(skyboxFolder + faceFiles[face]);
-
-            const auto materialID =
-                static_cast<uint32_t>(_resourceManager->materials.size());
-
-            _resourceManager->materials.emplace(
-                materialID, Material{textureID, textureID, textureID, textureID});
-            skyboxMaterialIDs[face] = materialID;
-        }
-        //
 
         _pipelineManager->createPipeline({
             .name = "skybox",
@@ -72,7 +48,7 @@ namespace mvel
         objectCapacity = 0;
     }
 
-    void Renderer::drawFrame(std::span<const RenderItem> items, const CameraData& camera, const DirLight& light, bool showEditor)
+    void Renderer::drawFrame(std::span<const RenderItem> items, const CameraData& camera, const DirLight& light, const Skybox& skybox, bool showEditor)
     {
         auto &frame = currentFrame();
 
@@ -95,7 +71,7 @@ namespace mvel
 
         updateUniformBuffer(frameIndex, items, camera, light);
         frame.commandBuffer.reset();
-        recordCommandBuffer(imageIndex, items, showEditor);
+        recordCommandBuffer(imageIndex, items, skybox, showEditor);
 
         vk::PipelineStageFlags waitDestinationStageMask( vk::PipelineStageFlagBits::eColorAttachmentOutput );
 		const vk::SubmitInfo submitInfo{.waitSemaphoreCount   = 1,
@@ -295,7 +271,7 @@ namespace mvel
             dst[i].model = items[i].modelMatrix;
     }
 
-    void Renderer::recordCommandBuffer(uint32_t imageIndex, std::span<const RenderItem> items, bool showEditor)
+    void Renderer::recordCommandBuffer(uint32_t imageIndex, std::span<const RenderItem> items, const Skybox& skybox, bool showEditor)
     {
         auto &cmd = currentFrame().commandBuffer;
         cmd.begin({});
@@ -404,26 +380,49 @@ namespace mvel
         cmd.setScissor(0, vk::Rect2D(vk::Offset2D(0, 0), _swapchain->swapChainExtent));
 
         //skybox
-        const auto skyboxID = _pipelineManager->getPipelineID("skybox");
-        const auto& skybox = _pipelineManager->getPipeline(skyboxID);
-        const auto& mesh = _resourceManager->getMesh(skyboxMeshID);
+        if (skybox.isLoaded())
+        {
+            const uint32_t skyboxPipelineID = _pipelineManager->getPipelineID("skybox");
+            const auto& skyboxPipeline = _pipelineManager->getPipeline(skyboxPipelineID);
+            const auto& mesh = _resourceManager->getMesh(skybox.getMeshID());
 
-        cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, *skybox.pipeline);
-        cmd.bindVertexBuffers(0, vk::Buffer(mesh.vertexBuffer.buffer), {0});
-        cmd.bindIndexBuffer(vk::Buffer(mesh.indexBuffer.buffer), 0, vk::IndexType::eUint32);
+            const auto& materialIDs = skybox.getMaterialIDs();
 
-        cmd.bindDescriptorSets(
-            vk::PipelineBindPoint::eGraphics, *skybox.pipelineLayout,
-            0, *globalDescriptorSets[frameIndex], nullptr);
-
-        constexpr uint32_t indicesPerFace = 6;
-        for (uint32_t face = 0; face < skyboxMaterialIDs.size(); ++face) {
+            cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, *skyboxPipeline.pipeline);
+            cmd.bindVertexBuffers(0, vk::Buffer(mesh.vertexBuffer.buffer), {0});
+            cmd.bindIndexBuffer(vk::Buffer(mesh.indexBuffer.buffer), 0, vk::IndexType::eUint32);
             cmd.bindDescriptorSets(
-                vk::PipelineBindPoint::eGraphics, *skybox.pipelineLayout,
-                1, getMaterialSet(skyboxID, skyboxMaterialIDs[face]), nullptr);
+                vk::PipelineBindPoint::eGraphics,
+                *skyboxPipeline.pipelineLayout,
+                0,
+                *globalDescriptorSets[frameIndex],
+                nullptr
+            );
 
-            cmd.drawIndexed(indicesPerFace, 1, face * indicesPerFace, 0, 0);
+            constexpr uint32_t indicesPerFace = 6;
+
+            for (uint32_t face = 0; face < materialIDs.size(); ++face)
+            {
+                cmd.bindDescriptorSets(
+                    vk::PipelineBindPoint::eGraphics,
+                    *skyboxPipeline.pipelineLayout,
+                    1,
+                    getMaterialSet(skyboxPipelineID, materialIDs[face]),
+                    nullptr
+                );
+
+                cmd.drawIndexed(
+                    indicesPerFace,
+                    1,
+                    face * indicesPerFace,
+                    0,
+                    0
+                );
+            }
         }
+
+
+
         //
 
         uint32_t lastPipeline = UINT32_MAX;

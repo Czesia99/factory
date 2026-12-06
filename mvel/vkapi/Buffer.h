@@ -1,6 +1,6 @@
 #pragma once
 
-#include <vulkan/vulkan_raii.hpp>
+#include <vulkan/vulkan.h>
 #include <vma/include/vk_mem_alloc.h>
 
 namespace mvel

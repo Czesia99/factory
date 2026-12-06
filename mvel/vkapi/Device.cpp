@@ -1,5 +1,12 @@
 #include <mvel/vkapi/Device.hpp>
 #include <mvel/tools/Utils.hpp>
+#include <algorithm>
+#include <cassert>
+#include <cstddef>
+#include <cstring>
+#include <iterator>
+#include <stdexcept>
+#include <string>
 
 namespace mvel
 {

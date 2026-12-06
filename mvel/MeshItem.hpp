@@ -1,6 +1,6 @@
 #pragma once
 
-#include <mvel/Material.hpp>
+#include <cstdint>
 
 namespace mvel
 {

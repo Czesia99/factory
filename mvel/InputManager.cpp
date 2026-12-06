@@ -1,6 +1,5 @@
 #include "InputManager.hpp"
-#include <iostream>
-#include "MvelEngine.hpp"
+#include <GLFW/glfw3.h>
 
 namespace mvel
 {
