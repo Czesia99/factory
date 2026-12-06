@@ -31,6 +31,8 @@ namespace mvel
 
         alignas(16) glm::vec4 boundsMin;
         alignas(16) glm::vec4 boundsMax;
+        alignas(16) glm::vec4 cloudOffsetScale; // xyz = offset, w = scale
+        alignas(16) glm::vec4 densityParams;    // x = threshold, y = multiplier
     };
 
     struct ObjBufferObject {
@@ -70,6 +72,10 @@ namespace mvel
             //test clouds
             glm::vec3 debugBoundsMin{};
             glm::vec3 debugBoundsMax{};
+            glm::vec3 cloudOffset {0.0f};
+            float cloudScale = 1.0f;
+            float densityThreshold = 0.0f;
+            float densityMultiplier = 1.0f;
         private:
             Device* _device;
             Swapchain* _swapchain;

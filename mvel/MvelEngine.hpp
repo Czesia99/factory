@@ -26,7 +26,6 @@ namespace mvel
             Coordinator coordinator;
             std::shared_ptr<RenderSystem> renderSystem;
 
-
         private:
             std::unordered_map<std::string, Scene*> scenes;
             Scene *activeScene = nullptr;

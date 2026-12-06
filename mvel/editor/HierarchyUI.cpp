@@ -100,6 +100,16 @@ namespace mvel
                 }
                 ImGui::PopID();
             }
+
+            ImGui::Separator();
+            if (ImGui::CollapsingHeader("clouds", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                auto& renderer = engine.vctx.renderer;
+                ImGui::SliderFloat3("cloudOffset", glm::value_ptr(renderer.cloudOffset), -1000.0f, 1000.0f);
+                ImGui::InputFloat("cloudScale", &renderer.cloudScale);
+                ImGui::SliderFloat("densityThreshold", &renderer.densityThreshold, 0.0f, 1.0f);
+                ImGui::SliderFloat("densityMultiplier", &renderer.densityMultiplier, 0.0f, 10.0f);
+            }
         }
         ImGui::End();
 

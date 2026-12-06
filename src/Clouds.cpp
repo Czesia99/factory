@@ -31,6 +31,16 @@ namespace factory
         status("CLOUDSCENE", "enter cloud scene");
         uint32_t pbr = PipelineManager::get().getPipelineID("pbr");
         uint32_t wireframe = PipelineManager::get().getPipelineID("wireframe");
+
+        auto &pm = MvelEngine::get().vctx.pipelineManager;
+        pm.createPipeline({
+            .name = "clouds",
+            .shaderPath = "../mvel/shaders/clouds.spv",
+            .cullMode = vk::CullModeFlagBits::eNone,
+            .depthWrite = false,
+        });
+
+        uint32_t clouds = PipelineManager::get().getPipelineID("clouds");
         // uint32_t anime = PipelineManager::get().getPipelineID("anime");
         auto &c = MvelEngine::get().coordinator;
 
@@ -57,7 +67,7 @@ namespace factory
         cube = createEntity();
         c.AddComponent(cube, NameComponent{.name = "cube"});
         c.AddComponent(cube, Transform{});
-        c.AddComponent(cube, RenderComponent{.pipelineID = wireframe, .modelID = cubeModelID});
+        c.AddComponent(cube, RenderComponent{.pipelineID = clouds, .modelID = cubeModelID});
 
         glm::vec3 boundsMin = cube_vertices.front().pos;
         glm::vec3 boundsMax = cube_vertices.front().pos;

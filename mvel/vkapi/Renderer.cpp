@@ -258,7 +258,9 @@ namespace mvel
             .camPos = camera.pos,
 
             .boundsMin = glm::vec4(debugBoundsMin, 0.0f),
-            .boundsMax = glm::vec4(debugBoundsMax, 0.0f)
+            .boundsMax = glm::vec4(debugBoundsMax, 0.0f),
+            .cloudOffsetScale = glm::vec4(cloudOffset, cloudScale),
+            .densityParams = glm::vec4(densityThreshold, densityMultiplier, 0.0f, 0.0f)
         };
 
         memcpy(uniformBuffers[currentImage].mapped, &ubo, sizeof(ubo));
