@@ -93,21 +93,28 @@ namespace mvel
 
         vk::PipelineMultisampleStateCreateInfo multisampling {.rasterizationSamples = _device->msaaSamples, .sampleShadingEnable = vk::False};
 
-        vk::PipelineColorBlendAttachmentState colorBlendAttachment {
-            .blendEnable         = vk::True,
-            .srcColorBlendFactor = vk::BlendFactor::eSrcAlpha,
-            .dstColorBlendFactor = vk::BlendFactor::eOneMinusSrcAlpha,
-            .colorBlendOp        = vk::BlendOp::eAdd,
-            .srcAlphaBlendFactor = vk::BlendFactor::eOne,
-            .dstAlphaBlendFactor = vk::BlendFactor::eOneMinusSrcAlpha,
-            .alphaBlendOp        = vk::BlendOp::eAdd,
-            .colorWriteMask      = vk::ColorComponentFlagBits::eR
-                                | vk::ColorComponentFlagBits::eG
-                                | vk::ColorComponentFlagBits::eB
-                                | vk::ColorComponentFlagBits::eA
-        };
+        vk::PipelineColorBlendStateCreateInfo colorBlending {};
+        if (config.blendEnable)
+        {
+            vk::PipelineColorBlendAttachmentState colorBlendAttachment {
+                .blendEnable         = vk::True,
+                .srcColorBlendFactor = vk::BlendFactor::eSrcAlpha,
+                .dstColorBlendFactor = vk::BlendFactor::eOneMinusSrcAlpha,
+                .colorBlendOp        = vk::BlendOp::eAdd,
+                .srcAlphaBlendFactor = vk::BlendFactor::eOne,
+                .dstAlphaBlendFactor = vk::BlendFactor::eOneMinusSrcAlpha,
+                .alphaBlendOp        = vk::BlendOp::eAdd,
+                .colorWriteMask      = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG | vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA
+            };
+            colorBlending = vk::PipelineColorBlendStateCreateInfo{.logicOpEnable = vk::False, .logicOp =  vk::LogicOp::eCopy, .attachmentCount = 1, .pAttachments =  &colorBlendAttachment };
+        } else {
+            vk::PipelineColorBlendAttachmentState colorBlendAttachment {
+                .blendEnable         = vk::False,
+                .colorWriteMask      = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG | vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA
+            };
+            colorBlending = vk::PipelineColorBlendStateCreateInfo{.logicOpEnable = vk::False, .logicOp =  vk::LogicOp::eCopy, .attachmentCount = 1, .pAttachments =  &colorBlendAttachment };
+        }
 
-        vk::PipelineColorBlendStateCreateInfo colorBlending{.logicOpEnable = vk::False, .logicOp =  vk::LogicOp::eCopy, .attachmentCount = 1, .pAttachments =  &colorBlendAttachment };
 
 
         vk::PipelineDepthStencilStateCreateInfo depthStencil{

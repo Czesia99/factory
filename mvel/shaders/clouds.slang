@@ -193,16 +193,14 @@ float fBMWorley(float3 x, float lacunarity, float gain, int numOctaves)
         amplitude *= gain;
     }
 
-    return totalAmplitude > 0.0
-               ? total / totalAmplitude
-               : 0.0;
+    return totalAmplitude > 0.0 ? total / totalAmplitude : 0.0;
 }
 
 float sampleDensity(float3 position)
 {
     float3 uvw = position * ubo.cloudOffsetScale.w + ubo.cloudOffsetScale.xyz;
 
-    float n = fBMWorley(uvw, 2.0, 0.5, 4);
+    float n = fBMWorley(uvw, 2.0, 0.5, 2);
 
     return max(0.0, n - ubo.densityParams.x) * max(0.0, ubo.densityParams.y);
 }
@@ -219,7 +217,7 @@ float4 fragMain(VSOutput vertIn) : SV_TARGET
     float dstToBox = rayBoxInfo.x;
     float dstInsideBox = rayBoxInfo.y;
 
-    int NumSteps = 30;
+    int NumSteps = 24;
     float dstTravelled = 0;
     float stepSize = dstInsideBox / NumSteps;
     // float dstLimit = min(depth - dstToBox, dstInsideBox);

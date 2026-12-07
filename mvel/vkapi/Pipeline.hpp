@@ -22,17 +22,15 @@ namespace mvel
         vk::Format depthFormat = vk::Format::eD32Sfloat;
         bool depthTest = true;
         bool depthWrite = true;
+        bool blendEnable = false;
     };
 
     struct PipelineInstance
     {
         std::string name = "default";
         PipelineConfig config;
-        // std::vector<char> shaderCode;
         vk::raii::Pipeline pipeline = nullptr;
         vk::raii::PipelineLayout pipelineLayout = nullptr;
-
-        // vk::raii::DescriptorSetLayout descriptorSetLayout = nullptr;
 
         vk::raii::DescriptorSetLayout globalDescriptorSetLayout = nullptr;
         vk::raii::DescriptorSetLayout materialDescriptorSetLayout = nullptr;

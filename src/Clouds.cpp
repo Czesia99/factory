@@ -38,6 +38,7 @@ namespace factory
             .shaderPath = "../mvel/shaders/clouds.spv",
             .cullMode = vk::CullModeFlagBits::eNone,
             .depthWrite = false,
+            .blendEnable = true
         });
 
         uint32_t clouds = PipelineManager::get().getPipelineID("clouds");
