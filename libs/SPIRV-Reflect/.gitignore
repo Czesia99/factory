@@ -1,0 +1,14 @@
+/build*
+/bin/*
+bazel-bin
+bazel-genfiles
+bazel-out
+bazel-spirv-reflect
+bazel-SPIRV-Reflect
+bazel-testlogs
+/.vs
+/.vscode
+
+# CLion-specific:
+/.idea
+/cmake-build*

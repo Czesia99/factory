@@ -49,6 +49,7 @@ namespace mvel
             MvelEngine() { initWindow(); initEngine(); }
             void initWindow();
             void initEngine();
+            void initDefaults();
             void mainLoop();
             void waitIdle();
             void cleanup();

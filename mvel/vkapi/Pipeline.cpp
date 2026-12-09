@@ -5,6 +5,115 @@
 #include <array>
 #include <utility>
 #include <vector>
+#include <spirv_reflect.h>
+#include <iostream>
+#include <stdexcept>
+
+#include "ShaderInterface.hpp"
+
+namespace
+{
+    void dumpBlockMembers(const SpvReflectBlockVariable& block, const std::string& parentPath, uint32_t indent)
+    {
+        for (uint32_t i = 0; i < block.member_count; ++i)
+        {
+            const auto& member = block.members[i];
+
+            const std::string name = member.name ? member.name : "<unnamed>";
+            const std::string path = parentPath + "." + name;
+
+            std::cout
+                << std::string(indent, ' ')
+                << path
+                << " offset=" << member.offset
+                << " absoluteOffset=" << member.absolute_offset
+                << " size=" << member.size
+                << " paddedSize=" << member.padded_size;
+
+            if (member.numeric.matrix.column_count != 0)
+            {
+                std::cout
+                    << " matrix="
+                    << member.numeric.matrix.row_count
+                    << "x"
+                    << member.numeric.matrix.column_count
+                    << " matrixStride="
+                    << member.numeric.matrix.stride;
+            }
+
+            std::cout << '\n';
+
+            if (member.member_count != 0)
+            {
+                dumpBlockMembers(member, path, indent + 2);
+            }
+        }
+    }
+
+    void dumpShaderResources(const std::vector<char>& code, const std::string& path)
+    {
+        spv_reflect::ShaderModule module(code.size(), code.data());
+
+        auto check = [](SpvReflectResult result)
+        {
+            if (result != SPV_REFLECT_RESULT_SUCCESS)
+            {
+                throw std::runtime_error("SPIRV-Reflect error: " + std::to_string(static_cast<int>(result)));
+            }
+        };
+
+        check(module.GetResult());
+
+        std::cout << "\nShader: " << path << '\n';
+
+        const auto& info = module.GetShaderModule();
+
+        for (uint32_t i = 0; i < info.entry_point_count; ++i)
+        {
+            const auto& entry = info.entry_points[i];
+
+            std::cout << "  Entry point: " << entry.name << '\n';
+
+            uint32_t count = 0;
+
+            check(module.EnumerateEntryPointDescriptorBindings(entry.name, &count, nullptr));
+
+            std::vector<SpvReflectDescriptorBinding*> bindings(count);
+
+            if (count != 0)
+            {
+                check(module.EnumerateEntryPointDescriptorBindings(entry.name, &count, bindings.data()));
+            }
+
+            for (const auto* binding : bindings)
+            {
+                std::cout
+                    << "    set=" << binding->set
+                    << " binding=" << binding->binding
+                    << " name="
+                    << (binding->name ? binding->name : "<unnamed>")
+                    << " type="
+                    << static_cast<int>(binding->descriptor_type)
+                    << " count=" << binding->count
+                    << '\n';
+
+                if (binding->descriptor_type == SPV_REFLECT_DESCRIPTOR_TYPE_UNIFORM_BUFFER)
+                {
+                    std::cout
+                        << "      UBO size=" << binding->block.size
+                        << " paddedSize=" << binding->block.padded_size
+                        << '\n';
+
+                    const std::string blockName =
+                        binding->name ? binding->name : "<unnamed>";
+
+                    dumpBlockMembers(binding->block, blockName, 8);
+                }
+
+            }
+        }
+    }
+}
 
 namespace mvel
 {
@@ -12,8 +121,6 @@ namespace mvel
     {
         _swapchain = swapchain;
         _device = device;
-
-        createPipeline();
     }
 
     PipelineManager& PipelineManager::get()
@@ -52,6 +159,8 @@ namespace mvel
         };
 
         auto code = readFile(config.shaderPath);
+
+        dumpShaderResources(code, config.shaderPath);
 
         vk::ShaderModuleCreateInfo createInfo{
             .sType    = vk::StructureType::eShaderModuleCreateInfo,

@@ -6,6 +6,7 @@ struct CameraUniforms {
 [[vk::binding(0, 0)]] ConstantBuffer<CameraUniforms> camera;
 [[vk::binding(0, 1)]] Sampler2D skyFace;
 
+
 struct VSInput {
     [[vk::location(0)]] float3 position : POSITION;
     [[vk::location(2)]] float2 uv : TEXCOORD0;

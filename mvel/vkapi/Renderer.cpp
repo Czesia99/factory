@@ -420,9 +420,6 @@ namespace mvel
                 );
             }
         }
-
-
-
         //
 
         uint32_t lastPipeline = UINT32_MAX;

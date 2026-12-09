@@ -18,28 +18,6 @@ namespace factory
     void Clouds::onSetup()
     {
         skybox.setSkybox("../assets/skybox01/");
-        PipelineManager::get().createPipeline({
-            .name = "pbr",
-            .shaderPath = "../mvel/shaders/pbr.spv"
-        });
-
-        PipelineManager::get().createPipeline({
-            .name = "pbr_normal",
-            .shaderPath = "../mvel/shaders/pbr_normal.spv"
-        });
-
-        PipelineManager::get().createPipeline({
-            .name = "anime",
-            .shaderPath = "../mvel/shaders/anime.spv"
-        });
-
-        PipelineManager::get().createPipeline({
-            .name = "anime_outline",
-            .shaderPath = "../mvel/shaders/anime_outline.spv",
-            // .polygonMode = vk::PolygonMode::eLine,
-            .cullMode = vk::CullModeFlagBits::eBack,
-        });
-
         glfwSetInputMode(MvelEngine::get().window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     }
 
@@ -47,6 +25,7 @@ namespace factory
     {
         status("CLOUDSCENE", "enter cloud scene");
         uint32_t pbr = PipelineManager::get().getPipelineID("pbr");
+        uint32_t defaultID = PipelineManager::get().getPipelineID("default");
         // uint32_t anime = PipelineManager::get().getPipelineID("anime");
         auto &c = MvelEngine::get().coordinator;
 
@@ -66,7 +45,7 @@ namespace factory
         Entity plane = createEntity();
         c.AddComponent(plane, NameComponent{.name = "plane"});
         c.AddComponent(plane, Transform{.position = glm::vec3(0.0f, -1.0f, 0.0f), .scale = glm::vec3(10.0f, 0.0f, 10.0f)});
-        c.AddComponent(plane, RenderComponent{.pipelineID = 0, .modelID = planeModelID});
+        c.AddComponent(plane, RenderComponent{.pipelineID = defaultID, .modelID = planeModelID});
     }
 
     void Clouds::onExit()

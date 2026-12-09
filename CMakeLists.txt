@@ -35,6 +35,15 @@ add_subdirectory(${LIB_DIR}/glm)
 #VMA
 add_subdirectory(${LIB_DIR}/vma)
 
+#SPIRV-Reflect
+add_library(spirv_reflect STATIC
+    "${LIB_DIR}/SPIRV-Reflect/spirv_reflect.c"
+)
+
+target_include_directories(spirv_reflect PUBLIC
+    "${LIB_DIR}/SPIRV-Reflect"
+)
+
 #ASSIMP
 set(ASSIMP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(ASSIMP_BUILD_SAMPLES OFF CACHE BOOL "" FORCE)
@@ -134,6 +143,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     glm
     assimp
     GPUOpen::VulkanMemoryAllocator
+    spirv_reflect
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR} SYSTEM PRIVATE ${LIB_DIR})
