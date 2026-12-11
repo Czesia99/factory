@@ -48,6 +48,8 @@ namespace mvel
             void clean()
             {
                 swapchain.cleanup();
+                swapchain.swapChain.clear();
+                surface.getSurface().clear();
                 allocator.cleanup();
             }
     };

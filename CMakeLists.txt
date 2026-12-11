@@ -50,6 +50,7 @@ set(ASSIMP_BUILD_SAMPLES OFF CACHE BOOL "" FORCE)
 set(ASSIMP_BUILD_ASSIMP_TOOLS OFF CACHE BOOL "" FORCE)
 set(ASSIMP_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(ASSIMP_INSTALL OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_ZLIB ON CACHE BOOL "" FORCE)
 add_subdirectory(${LIB_DIR}/assimp)
 include_directories(${LIB_DIR}/assimp/include)
 
@@ -131,9 +132,23 @@ add_executable(${PROJECT_NAME} ${SRC} ${IMGUI_SRC})
 target_include_directories(${PROJECT_NAME} PRIVATE ${LIB_DIR}/ImGuiFileDialog)
 # add_dependencies(${PROJECT_NAME} foo)
 
-if (ENABLE_ASAN AND MSVC)
-    add_compile_options(/fsanitize=address)
-    add_link_options(/INCREMENTAL:NO)
+#asan
+if(ENABLE_ASAN)
+    if(MSVC)
+        target_compile_options(${PROJECT_NAME} PRIVATE /fsanitize=address)
+        target_link_options(${PROJECT_NAME} PRIVATE /INCREMENTAL:NO)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+        target_compile_options(${PROJECT_NAME} PRIVATE
+            -fsanitize=address
+            -fno-omit-frame-pointer
+        )
+        target_link_options(${PROJECT_NAME} PRIVATE -fsanitize=address)
+    endif()
+endif()
+
+option(FACTORY_DISABLE_LIBDECOR "Disable libdecor on Wayland" OFF)
+if(FACTORY_DISABLE_LIBDECOR)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE FACTORY_DISABLE_LIBDECOR)
 endif()
 
 #link lib
@@ -148,8 +163,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR} SYSTEM PRIVATE ${LIB_DIR})
 
-set_target_properties(${PROJECT_NAME} PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY         ${CMAKE_SOURCE_DIR}/build
-    RUNTIME_OUTPUT_DIRECTORY_DEBUG   ${CMAKE_SOURCE_DIR}/build
-    RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_SOURCE_DIR}/build
-)
+# set_target_properties(${PROJECT_NAME} PROPERTIES
+#     RUNTIME_OUTPUT_DIRECTORY         ${CMAKE_SOURCE_DIR}/build
+#     RUNTIME_OUTPUT_DIRECTORY_DEBUG   ${CMAKE_SOURCE_DIR}/build
+#     RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_SOURCE_DIR}/build
+# )

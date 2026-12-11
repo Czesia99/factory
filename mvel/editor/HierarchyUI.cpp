@@ -283,8 +283,7 @@ namespace mvel
             std::error_code error;
             IGFD::FileDialogConfig config;
             config.path = fs::is_directory("../assets/models", error) ? "../assets/models" : "assets/models";
-            config.flags = ImGuiFileDialogFlags_Modal | ImGuiFileDialogFlags_CaseInsensitiveExtentionFiltering
-                | ImGuiFileDialogFlags_DisableCreateDirectoryButton;
+            config.flags = ImGuiFileDialogFlags_Modal | ImGuiFileDialogFlags_CaseInsensitiveExtentionFiltering | ImGuiFileDialogFlags_DisableCreateDirectoryButton;
             modelBrowserError.clear();
             dialog->openDialog(dialogKey, "Add Model", filters.c_str(), config);
         }
@@ -295,7 +294,8 @@ namespace mvel
             {
                 try
                 {
-                    const auto path = fs::u8path(dialog->getFilePathName(IGFD_ResultMode_KeepInputFile));
+                    const auto utf8Path = dialog->getFilePathName(IGFD_ResultMode_KeepInputFile);
+                    const fs::path path{std::u8string(utf8Path.begin(), utf8Path.end())};
                     const auto relative = path.lexically_relative(fs::current_path());
                     render.modelID = loadAssimpModel(modelPathString(relative.empty() ? path : relative));
                 }

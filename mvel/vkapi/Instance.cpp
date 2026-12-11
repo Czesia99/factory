@@ -35,7 +35,7 @@ namespace mvel
         constexpr vk::ApplicationInfo appInfo {
                 .pApplicationName   = "FACTORY",
                 .applicationVersion = VK_MAKE_VERSION( 1, 0, 0 ),
-                .pEngineName        = "Sigel Engine",
+                .pEngineName        = "MALBAK VULKAN ENGINE LABORATORY",
                 .engineVersion      = VK_MAKE_VERSION( 1, 0, 0 ),
                 .apiVersion         = vk::ApiVersion14
         };

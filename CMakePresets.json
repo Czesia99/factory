@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "configurePresets": [
+  {
+    "name": "linux-base",
+    "hidden": true,
+    "generator": "Ninja",
+    "cacheVariables": {
+      "CMAKE_C_COMPILER": "gcc",
+      "CMAKE_CXX_COMPILER": "g++",
+      "ENABLE_ASAN": "OFF",
+      "FACTORY_DISABLE_LIBDECOR": "ON"
+    }
+  },
+  {
+    "name": "linux-release",
+    "inherits": "linux-base",
+    "binaryDir": "${sourceDir}/build-release",
+    "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+  },
+  {
+    "name": "linux-debug",
+    "inherits": "linux-base",
+    "binaryDir": "${sourceDir}/build-debug",
+    "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+  },
+  {
+    "name": "linux-asan",
+    "inherits": "linux-debug",
+    "binaryDir": "${sourceDir}/build-asan",
+    "cacheVariables": { "ENABLE_ASAN": "ON" }
+  }
+],
+  "buildPresets": [
+    { "name": "linux-release", "configurePreset": "linux-release" },
+    { "name": "linux-debug", "configurePreset": "linux-debug" },
+    { "name": "linux-asan", "configurePreset": "linux-asan" }
+  ]
+}

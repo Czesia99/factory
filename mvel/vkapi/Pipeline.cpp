@@ -9,7 +9,7 @@
 #include <iostream>
 #include <stdexcept>
 
-#include "ShaderInterface.hpp"
+#include <mvel/ShaderInterface.hpp>
 
 namespace
 {
