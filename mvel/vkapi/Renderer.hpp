@@ -46,17 +46,23 @@ namespace mvel
     };
 
     struct MaterialKey {
-        uint32_t pipelineID, diffuse, metallic, roughness, normal;
+        uint32_t pipelineID, materialID, frameSlot;
         bool operator==(const MaterialKey&) const = default;
     };
 
     struct MaterialKeyHash {
         size_t operator()(const MaterialKey& k) const {
             size_t h = 0;
-            for (uint32_t v : { k.pipelineID, k.diffuse, k.metallic, k.roughness, k.normal })
+            for (uint32_t v : { k.pipelineID, k.materialID, k.frameSlot })
                 h ^= std::hash<uint32_t>{}(v) + 0x9e3779b9 + (h << 6) + (h >> 2);
             return h;
         }
+    };
+
+    struct CachedMaterialSet
+    {
+        vk::raii::DescriptorSet set = nullptr;
+        uint64_t revision = 0;
     };
 
     constexpr uint32_t MAX_MATERIAL_SETS = 512;
@@ -83,7 +89,7 @@ namespace mvel
             std::vector<Buffer> objectSSBOs;
             std::vector<vk::raii::DescriptorSet> globalDescriptorSets;
 
-            std::unordered_map<MaterialKey, vk::raii::DescriptorSet, MaterialKeyHash> materialSets;
+            std::unordered_map<MaterialKey, CachedMaterialSet, MaterialKeyHash> materialSets;
             size_t objectCapacity = 0;
 
         public:

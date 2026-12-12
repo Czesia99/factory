@@ -9,6 +9,7 @@
 #include <unordered_map>
 
 #include <iostream>
+#include <mvel/ShaderInterface.hpp>
 
 namespace mvel
 {
@@ -31,6 +32,7 @@ namespace mvel
         // std::vector<char> shaderCode;
         vk::raii::Pipeline pipeline = nullptr;
         vk::raii::PipelineLayout pipelineLayout = nullptr;
+        ShaderInterface shaderInterface;
 
         // vk::raii::DescriptorSetLayout descriptorSetLayout = nullptr;
 
@@ -62,8 +64,7 @@ namespace mvel
             void recreateAllPipelines();
 
             vk::raii::DescriptorSetLayout createGlobalDescriptorSetLayout();
-            vk::raii::DescriptorSetLayout createMaterialDescriptorSetLayout();
-
+            vk::raii::DescriptorSetLayout createMaterialDescriptorSetLayout(const ShaderInterface& shaderInterface);
 
             void listPipelines() {
                 std::cout <<"aaaaaaaaaaaaa" <<  nameIndex.size() << std::endl;

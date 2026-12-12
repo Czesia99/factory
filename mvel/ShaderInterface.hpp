@@ -12,6 +12,8 @@ namespace mvel
         std::string path;
         uint32_t offset = 0;
         uint32_t size = 0;
+
+        bool operator==(const ShaderField&) const = default;
     };
 
     struct ShaderBinding
@@ -25,6 +27,7 @@ namespace mvel
 
         uint32_t blockSize = 0;
         std::vector<ShaderField> fields;
+        vk::ShaderStageFlags stages{};
     };
 
     struct ShaderEntryPoint
@@ -37,5 +40,6 @@ namespace mvel
     struct ShaderInterface
     {
         std::vector<ShaderEntryPoint> entryPoints;
+        std::vector<ShaderBinding> bindings;
     };
 }

@@ -19,15 +19,15 @@ namespace mvel
         struct TextureSlot
         {
             const char* label;
-            uint32_t Material::*id;
+            const char* resourceName;
             VkFormat format;
         };
 
         constexpr TextureSlot textureSlots[] = {
-            {"Diffuse", &Material::diffuseID, VK_FORMAT_R8G8B8A8_SRGB},
-            {"Metallic", &Material::metallicID, VK_FORMAT_R8G8B8A8_UNORM},
-            {"Roughness", &Material::roughnessID, VK_FORMAT_R8G8B8A8_UNORM},
-            {"Normal", &Material::normalID, VK_FORMAT_R8G8B8A8_UNORM},
+            {"Diffuse",   "diffuseMap",   VK_FORMAT_R8G8B8A8_SRGB},
+            {"Metallic",  "metallic",     VK_FORMAT_R8G8B8A8_UNORM},
+            {"Roughness", "roughnessMap", VK_FORMAT_R8G8B8A8_UNORM},
+            {"Normal",    "normalMap",    VK_FORMAT_R8G8B8A8_UNORM},
         };
 
         const char* nameForID(const auto& index, uint32_t id)
@@ -129,7 +129,7 @@ namespace mvel
                             const auto& slot = textureSlots[i];
                             ImGui::PushID(slot.label);
                             ImGui::SeparatorText(slot.label);
-                            drawTexturePreview(resources, material->second.*slot.id);
+                            drawTexturePreview(resources, material->second.getTexture(slot.resourceName));
                             if (ImGui::Button("Load Texture"))
                                 request = TextureTarget{mesh.matID, i};
                             ImGui::PopID();
@@ -173,8 +173,13 @@ namespace mvel
             try
             {
                 if (material != resources.materials.end())
-                    material->second.*slot.id = resources.createTextureImage(
-                        dialog.getFilePathName(IGFD_ResultMode_KeepInputFile), slot.format);
+                {
+                    const auto textureID = resources.createTextureImage(
+                        dialog.getFilePathName(IGFD_ResultMode_KeepInputFile),
+                        slot.format);
+
+                    material->second.setTexture(slot.resourceName, textureID);
+                }
             }
             catch (const std::exception& error)
             {

@@ -55,6 +55,7 @@ namespace mvel
         if (_pipelineManager->msaaChanged)
         {
             _device->logicalDevice.waitIdle();
+            materialSets.clear();
             _swapchain->recreateSwapChain();
             _pipelineManager->recreateAllPipelines();
             _pipelineManager->msaaChanged = false;
@@ -135,16 +136,19 @@ namespace mvel
 
     void Renderer::createDescriptorPool()
     {
+        constexpr uint32_t materialSetBudget = MAX_MATERIAL_SETS * MAX_FRAMES_IN_FLIGHT;
+        constexpr uint32_t samplerBudgetPerMaterialSet = 4;
+
         std::array poolSize {
             vk::DescriptorPoolSize(vk::DescriptorType::eUniformBuffer, MAX_FRAMES_IN_FLIGHT),
             vk::DescriptorPoolSize(vk::DescriptorType::eStorageBuffer, MAX_FRAMES_IN_FLIGHT),
-            vk::DescriptorPoolSize(vk::DescriptorType::eCombinedImageSampler, MAX_MATERIAL_SETS * 4),
+            vk::DescriptorPoolSize(vk::DescriptorType::eCombinedImageSampler, materialSetBudget * samplerBudgetPerMaterialSet),
         };
 
         vk::DescriptorPoolCreateInfo poolInfo{
             .flags         = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
-            .maxSets       = MAX_FRAMES_IN_FLIGHT + MAX_MATERIAL_SETS,
-            .poolSizeCount = poolSize.size(),
+            .maxSets       = MAX_FRAMES_IN_FLIGHT + materialSetBudget,
+            .poolSizeCount = static_cast<uint32_t>(poolSize.size()),
             .pPoolSizes    = poolSize.data()
         };
 
@@ -206,48 +210,68 @@ namespace mvel
 
     vk::DescriptorSet Renderer::getMaterialSet(uint32_t pipelineID, uint32_t matID)
     {
-        uint32_t diffuseID = _resourceManager->materials[matID].diffuseID;
-        uint32_t metallicID = _resourceManager->materials[matID].metallicID;
-        uint32_t roughnessID = _resourceManager->materials[matID].roughnessID;
-        uint32_t normalID = _resourceManager->materials[matID].normalID;
+        const auto& material = _resourceManager->materials.at(matID);
+        const auto& pipeline = _pipelineManager->getPipeline(pipelineID);
+        const auto revision = material.getTextureRevision();
 
-        MaterialKey key{ pipelineID, diffuseID, metallicID, roughnessID, normalID};
+        auto& cached = materialSets[MaterialKey{pipelineID, matID, frameIndex}];
 
-        if (auto it = materialSets.find(key); it != materialSets.end())
-            return *it->second;
+        if (*cached.set && cached.revision == revision)
+            return *cached.set;
 
-        const PipelineInstance& pipeline = _pipelineManager->getPipeline(pipelineID);
-        vk::DescriptorSetAllocateInfo allocInfo{
-            .descriptorPool     = *descriptorPool,
-            .descriptorSetCount = 1,
-            .pSetLayouts        = &*pipeline.materialDescriptorSetLayout
-        };
-        auto sets = _device->logicalDevice.allocateDescriptorSets(allocInfo);
+        // Résoudre les textures avant d'allouer ou de modifier le set.
+        std::vector<vk::DescriptorImageInfo> infos;
 
-        const std::array<uint32_t, 4> texIDs{diffuseID, metallicID, roughnessID, normalID};
-        std::array<vk::DescriptorImageInfo, 4> infos;
-        std::array<vk::WriteDescriptorSet, 4> writes;
-
-        for (uint32_t i = 0; i < 4; i++)
+        for (const auto& resource : pipeline.shaderInterface.bindings)
         {
-            const auto& tex = _resourceManager->textures[texIDs[i]];
-            infos[i] = {
-                .sampler = tex.sampler,
-                .imageView = tex.view,
+            if (resource.set != 1)
+                continue;
+
+            const auto textureID = material.getTexture(resource.name);
+            const auto& texture = _resourceManager->textures.at(textureID);
+
+            infos.push_back({
+                .sampler = texture.sampler,
+                .imageView = texture.view,
                 .imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal
-            };
-
-            writes[i] = {
-                .dstSet = *sets[0],
-                .dstBinding = i,
-                .dstArrayElement = 0,
-                .descriptorCount = 1,
-                .descriptorType = vk::DescriptorType::eCombinedImageSampler, .pImageInfo = &infos[i]
-            };
+            });
         }
-        _device->logicalDevice.updateDescriptorSets(writes, nullptr);
 
-        return *materialSets.emplace(key, std::move(sets[0])).first->second;
+        if (!*cached.set)
+        {
+            vk::DescriptorSetAllocateInfo allocInfo{
+                .descriptorPool = *descriptorPool,
+                .descriptorSetCount = 1,
+                .pSetLayouts = &*pipeline.materialDescriptorSetLayout
+            };
+
+            auto sets = _device->logicalDevice.allocateDescriptorSets(allocInfo);
+            cached.set = std::move(sets[0]);
+        }
+
+        std::vector<vk::WriteDescriptorSet> writes;
+        writes.reserve(infos.size());
+
+        size_t index = 0;
+        for (const auto& resource : pipeline.shaderInterface.bindings)
+        {
+            if (resource.set != 1)
+                continue;
+
+            writes.push_back({
+                .dstSet = *cached.set,
+                .dstBinding = resource.binding,
+                .descriptorCount = 1,
+                .descriptorType = resource.type,
+                .pImageInfo = &infos[index++]
+            });
+        }
+
+        if (!writes.empty())
+            _device->logicalDevice.updateDescriptorSets(writes, nullptr);
+
+        cached.revision = revision;
+        return *cached.set;
     }
 
     FrameData& Renderer::currentFrame()

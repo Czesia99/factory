@@ -23,13 +23,14 @@ namespace mvel
         }
 
         const uint32_t meshID = rm.createMesh(shape.vertices, shape.indices);
-        Material material{
-            .diffuseID = 0,
-            .metallicID = 0,
-            .roughnessID = 0,
-            .normalID = 0,
-            .name = shape.name + "_material",
-        };
+
+        Material material{};
+        material.name = shape.name + "_material";
+        material.setTexture("diffuseMap", 0);
+        material.setTexture("metallic", 0);
+        material.setTexture("roughnessMap", 0);
+        material.setTexture("normalMap", 0);
+
         const uint32_t matID = static_cast<uint32_t>(rm.materials.size());
         rm.materials.emplace(matID, std::move(material));
 

@@ -6,6 +6,7 @@
 #include <array>
 #include <exception>
 #include <filesystem>
+#include <string>
 
 namespace mvel
 {
@@ -131,7 +132,8 @@ namespace mvel
             std::error_code error;
             IGFD::FileDialogConfig config;
             config.path = skybox.getFolder();
-            if (config.path.empty() || !fs::is_directory(fs::u8path(config.path), error))
+            const fs::path folderPath{std::u8string(config.path.begin(), config.path.end())};
+            if (folderPath.empty() || !fs::is_directory(folderPath, error))
             {
                 if (fs::is_directory("../assets", error))
                     config.path = "../assets";

@@ -8,11 +8,156 @@
 #include <spirv_reflect.h>
 #include <iostream>
 #include <stdexcept>
+#include <map>
 
 #include <mvel/ShaderInterface.hpp>
+#include <mvel/MaterialTextures.hpp>
 
 namespace
 {
+    std::vector<mvel::ShaderBinding> mergeShaderBindings(const std::vector<mvel::ShaderEntryPoint>& entryPoints)
+    {
+        using BindingKey = std::pair<uint32_t, uint32_t>;
+
+        std::map<BindingKey, mvel::ShaderBinding> merged;
+
+        for (const auto& entry : entryPoints)
+        {
+            for (const auto& binding : entry.bindings)
+            {
+                const BindingKey key{binding.set, binding.binding};
+
+                auto [it, inserted] = merged.try_emplace(key, binding);
+                auto& destination = it->second;
+
+                if (!inserted)
+                {
+                    const bool compatible =
+                        destination.type == binding.type
+                        && destination.count == binding.count
+                        && destination.blockSize == binding.blockSize
+                        && destination.name == binding.name
+                        && destination.fields == binding.fields;
+
+                    if (!compatible)
+                    {
+                        throw std::runtime_error(
+                            "Incompatible shader binding: set="
+                            + std::to_string(binding.set)
+                            + " binding="
+                            + std::to_string(binding.binding)
+                            + " entryPoint="
+                            + entry.name);
+                    }
+                }
+
+                destination.stages |= entry.stage;
+            }
+        }
+
+        std::vector<mvel::ShaderBinding> result;
+        result.reserve(merged.size());
+
+        for (auto& [key, binding] : merged)
+        {
+            result.push_back(std::move(binding));
+        }
+
+        return result;
+    }
+
+    void collectBlockFields(const SpvReflectBlockVariable& block, const std::string& parentPath, std::vector<mvel::ShaderField>& fields)
+    {
+        for (uint32_t i = 0; i < block.member_count; ++i)
+        {
+            const auto& member = block.members[i];
+            if (member.array.dims_count != 0)
+            {
+                throw std::runtime_error("UBO arrays are not supported yet: " + parentPath);
+            }
+            if (member.name == nullptr || member.name[0] == '\0')
+            {
+                throw std::runtime_error("Missing UBO member name: " + parentPath);
+            }
+            const std::string path = parentPath + "." + member.name;
+            if (member.member_count != 0)
+            {
+                collectBlockFields(member, path, fields);
+            } else {
+                fields.push_back({
+                    .path = path,
+                    .offset = member.absolute_offset,
+                    .size = member.size
+                });
+            }
+        }
+    }
+
+    mvel::ShaderInterface reflectShader(const std::vector<char>& code)
+    {
+        spv_reflect::ShaderModule module(code.size(), code.data());
+
+        auto check = [](SpvReflectResult result)
+        {
+            if (result != SPV_REFLECT_RESULT_SUCCESS)
+            {
+                throw std::runtime_error("SPIRV-Reflect error: " + std::to_string(static_cast<int>(result)));
+            }
+        };
+
+        check(module.GetResult());
+        mvel::ShaderInterface result;
+        const auto& info = module.GetShaderModule();
+
+        for (uint32_t i = 0; i < info.entry_point_count; ++i)
+        {
+            const auto& entry = info.entry_points[i];
+
+            mvel::ShaderEntryPoint outputEntry;
+            outputEntry.name = entry.name;
+            outputEntry.stage = static_cast<vk::ShaderStageFlagBits>(entry.shader_stage);
+            uint32_t count = 0;
+            check(module.EnumerateEntryPointDescriptorBindings(entry.name, &count, nullptr));
+
+            std::vector<SpvReflectDescriptorBinding*> bindings(count);
+
+            if (count != 0)
+            {
+                check(module.EnumerateEntryPointDescriptorBindings(entry.name, &count, bindings.data()));
+            }
+
+            for (const auto* binding : bindings)
+            {
+                mvel::ShaderBinding outputBinding;
+
+                outputBinding.name = binding->name ? binding->name : "";
+                outputBinding.set = binding->set;
+                outputBinding.binding = binding->binding;
+                outputBinding.type = static_cast<vk::DescriptorType>(binding->descriptor_type);
+                outputBinding.count = binding->count;
+
+                if (binding->descriptor_type == SPV_REFLECT_DESCRIPTOR_TYPE_UNIFORM_BUFFER)
+                {
+                    if (outputBinding.name.empty())
+                    {
+                        throw std::runtime_error("Missing UBO binding name");
+                    }
+
+                    outputBinding.blockSize = binding->block.padded_size;
+
+                    collectBlockFields(binding->block, outputBinding.name, outputBinding.fields);
+                }
+
+                outputEntry.bindings.push_back(std::move(outputBinding));
+            }
+
+                result.entryPoints.push_back(std::move(outputEntry));
+            }
+            result.bindings = mergeShaderBindings(result.entryPoints);
+            return result;
+        }
+    }
+
     void dumpBlockMembers(const SpvReflectBlockVariable& block, const std::string& parentPath, uint32_t indent)
     {
         for (uint32_t i = 0; i < block.member_count; ++i)
@@ -113,7 +258,6 @@ namespace
             }
         }
     }
-}
 
 namespace mvel
 {
@@ -150,7 +294,6 @@ namespace mvel
         instance.config = config;
 
         instance.globalDescriptorSetLayout = createGlobalDescriptorSetLayout();
-        instance.materialDescriptorSetLayout = createMaterialDescriptorSetLayout();
 
         vk::PushConstantRange pushConstantRange{
             .stageFlags = vk::ShaderStageFlagBits::eVertex,
@@ -160,7 +303,21 @@ namespace mvel
 
         auto code = readFile(config.shaderPath);
 
-        dumpShaderResources(code, config.shaderPath);
+        // dumpShaderResources(code, config.shaderPath);
+        instance.shaderInterface = reflectShader(code);
+        instance.materialDescriptorSetLayout = createMaterialDescriptorSetLayout(instance.shaderInterface);
+        //temporary
+        std::cout << "\nMerged interface: " << config.shaderPath << '\n';
+
+        for (const auto& binding : instance.shaderInterface.bindings)
+        {
+            std::cout
+                << "  set=" << binding.set
+                << " binding=" << binding.binding
+                << " name=" << binding.name
+                << " stages=" << vk::to_string(binding.stages)
+                << std::endl;
+        }
 
         vk::ShaderModuleCreateInfo createInfo{
             .sType    = vk::StructureType::eShaderModuleCreateInfo,
@@ -283,10 +440,6 @@ namespace mvel
             data.push_back(instance.config);
         }
 
-        pipelines.clear();
-        nameIndex.clear();
-        nextPipelineID = 0;
-
         for (const auto& config : data)
         {
             createPipeline(config);
@@ -304,16 +457,41 @@ namespace mvel
         return vk::raii::DescriptorSetLayout(_device->logicalDevice, layoutInfo);
     }
 
-    vk::raii::DescriptorSetLayout PipelineManager::createMaterialDescriptorSetLayout()
+    vk::raii::DescriptorSetLayout PipelineManager::createMaterialDescriptorSetLayout(const ShaderInterface& shaderInterface)
     {
-        std::array bindings = {
-            vk::DescriptorSetLayoutBinding( 0, vk::DescriptorType::eCombinedImageSampler, 1, vk::ShaderStageFlagBits::eFragment, nullptr),
-            vk::DescriptorSetLayoutBinding( 1, vk::DescriptorType::eCombinedImageSampler, 1, vk::ShaderStageFlagBits::eFragment, nullptr),
-            vk::DescriptorSetLayoutBinding( 2, vk::DescriptorType::eCombinedImageSampler, 1, vk::ShaderStageFlagBits::eFragment, nullptr),
-            vk::DescriptorSetLayoutBinding( 3, vk::DescriptorType::eCombinedImageSampler, 1, vk::ShaderStageFlagBits::eFragment, nullptr)
+        std::vector<vk::DescriptorSetLayoutBinding> bindings;
+
+        for (const auto& resource : shaderInterface.bindings)
+        {
+            if (resource.set > 1)
+            {
+                throw std::runtime_error("Only descriptor sets 0 and 1 are supported");
+            }
+
+            if (resource.set != 1)
+            {
+                continue;
+            }
+
+            if (resource.type != vk::DescriptorType::eCombinedImageSampler || resource.count != 1)
+            {
+                throw std::runtime_error("Material resources currently support " "only individual combined image samplers");
+            }
+
+            bindings.push_back({
+                .binding = resource.binding,
+                .descriptorType = resource.type,
+                .descriptorCount = resource.count,
+                .stageFlags = resource.stages,
+                .pImmutableSamplers = nullptr
+            });
+        }
+
+        vk::DescriptorSetLayoutCreateInfo layoutInfo {
+            .bindingCount = static_cast<uint32_t>(bindings.size()),
+            .pBindings = bindings.empty() ? nullptr : bindings.data()
         };
 
-        vk::DescriptorSetLayoutCreateInfo layoutInfo{.bindingCount = bindings.size(), .pBindings = bindings.data()};
         return vk::raii::DescriptorSetLayout(_device->logicalDevice, layoutInfo);
     }
 }

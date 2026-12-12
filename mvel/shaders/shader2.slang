@@ -32,10 +32,7 @@ struct PushConstants {
 [[vk::binding(0, 0)]] ConstantBuffer<UniformBuffer> ubo;
 [[vk::binding(1, 0)]] StructuredBuffer<ObjBufferObject> objectSSBO;
 
-[[vk::binding(0, 1)]] Sampler2D textureMap;
-[[vk::binding(1, 1)]] Sampler2D texture2;
-[[vk::binding(2, 1)]] Sampler2D texture3;
-[[vk::binding(3, 1)]] Sampler2D texture4;
+[[vk::binding(0, 1)]] Sampler2D diffuseMap;
 
 struct VSOutput {
     float4 pos : SV_Position;
@@ -81,6 +78,6 @@ float4 fragMain(VSOutput vertIn) : SV_TARGET {
 
     float3 totalLighting = saturate(ambient + diffuse);
 
-    float4 texColor = textureMap.Sample(vertIn.fragTexCoord);
+    float4 texColor = diffuseMap.Sample(vertIn.fragTexCoord);
     return float4(texColor.rgb * totalLighting, texColor.a);
 }

@@ -121,6 +121,11 @@ namespace mvel
         Material mat{};
         if (!hasMaterial)
         {
+            mat.setTexture("diffuseMap", 0);
+            mat.setTexture("metallic", 0);
+            mat.setTexture("roughnessMap", 0);
+            mat.setTexture("normalMap", 0);
+
             const auto id = static_cast<uint32_t>(rm.materials.size());
             rm.materials.emplace(id, std::move(mat));
             cachedID = id;
@@ -143,7 +148,7 @@ namespace mvel
             materialName, base_dir,
             { "basecolor", "diffuse", "albedo", "col" }
         );
-        mat.diffuseID = loadSingleTexture(diffPath, scene, base_dir, VK_FORMAT_R8G8B8A8_SRGB);
+        mat.setTexture("diffuseMap", loadSingleTexture(diffPath, scene, base_dir, VK_FORMAT_R8G8B8A8_SRGB));
 
         // 2. Metallic
         std::string metalPath = findTexturePath(
@@ -152,7 +157,7 @@ namespace mvel
             materialName, base_dir,
             { "metallic", "metal" }
         );
-        mat.metallicID = loadSingleTexture(metalPath, scene, base_dir, VK_FORMAT_R8G8B8A8_UNORM);
+        mat.setTexture("metallic", loadSingleTexture(metalPath, scene, base_dir, VK_FORMAT_R8G8B8A8_UNORM));
 
         // 3. Roughness
         std::string roughPath = findTexturePath(
@@ -161,7 +166,7 @@ namespace mvel
             materialName, base_dir,
             { "roughness", "rough" }
         );
-        mat.roughnessID = loadSingleTexture(roughPath, scene, base_dir, VK_FORMAT_R8G8B8A8_UNORM);
+        mat.setTexture("roughnessMap", loadSingleTexture(roughPath, scene, base_dir, VK_FORMAT_R8G8B8A8_UNORM));
 
         // 4. Normal
         std::string normPath = findTexturePath(
@@ -170,7 +175,7 @@ namespace mvel
             materialName, base_dir,
             { "normal", "norm", "nrm" }
         );
-        mat.normalID = loadSingleTexture(normPath, scene, base_dir, VK_FORMAT_R8G8B8A8_UNORM);
+        mat.setTexture("normalMap", loadSingleTexture(normPath, scene, base_dir, VK_FORMAT_R8G8B8A8_UNORM));
 
         const auto id = static_cast<uint32_t>(rm.materials.size());
         rm.materials.emplace(id, std::move(mat));

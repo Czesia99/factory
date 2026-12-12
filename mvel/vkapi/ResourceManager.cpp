@@ -8,6 +8,7 @@
 #include <cstring>
 #include <filesystem>
 #include <stdexcept>
+#include <string>
 #include <system_error>
 #include <utility>
 
@@ -59,7 +60,8 @@ namespace mvel
     uint32_t ResourceManager::createTextureImage(std::string path, VkFormat format)
     {
         std::error_code error;
-        const auto canonical = std::filesystem::canonical(std::filesystem::u8path(path), error);
+        const std::filesystem::path texturePath{std::u8string(path.begin(), path.end())};
+        const auto canonical = std::filesystem::canonical(texturePath, error);
         if (!error)
         {
             const auto utf8 = canonical.generic_u8string();
