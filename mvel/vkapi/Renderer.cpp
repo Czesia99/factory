@@ -36,7 +36,9 @@ namespace mvel
 
     void Renderer::cleanupRenderObjects()
     {
-        materialSets.clear();
+        _device->logicalDevice.waitIdle();
+
+        clearMaterialSets();
         globalDescriptorSets.clear();
 
         for (auto& ubo : uniformBuffers) { _resourceManager->destroyBuffer(ubo); }
@@ -55,7 +57,7 @@ namespace mvel
         if (_pipelineManager->msaaChanged)
         {
             _device->logicalDevice.waitIdle();
-            materialSets.clear();
+            clearMaterialSets();
             _swapchain->recreateSwapChain();
             _pipelineManager->recreateAllPipelines();
             _pipelineManager->msaaChanged = false;
@@ -140,7 +142,7 @@ namespace mvel
         constexpr uint32_t samplerBudgetPerMaterialSet = 4;
 
         std::array poolSize {
-            vk::DescriptorPoolSize(vk::DescriptorType::eUniformBuffer, MAX_FRAMES_IN_FLIGHT),
+            vk::DescriptorPoolSize(vk::DescriptorType::eUniformBuffer, MAX_FRAMES_IN_FLIGHT + materialSetBudget),
             vk::DescriptorPoolSize(vk::DescriptorType::eStorageBuffer, MAX_FRAMES_IN_FLIGHT),
             vk::DescriptorPoolSize(vk::DescriptorType::eCombinedImageSampler, materialSetBudget * samplerBudgetPerMaterialSet),
         };
@@ -215,7 +217,7 @@ namespace mvel
         const auto revision = material.getTextureRevision();
 
         auto& cached = materialSets[MaterialKey{pipelineID, matID, frameIndex}];
-
+        ensureMaterialBuffers(pipeline, cached);
         if (*cached.set && cached.revision == revision)
             return *cached.set;
 
@@ -608,5 +610,61 @@ namespace mvel
         };
 
         cmd.pipelineBarrier2(dependencyInfo);
+    }
+
+    void Renderer::ensureMaterialBuffers(const PipelineInstance& pipeline, CachedMaterialSet& cached)
+    {
+        for (const auto& resource : pipeline.shaderInterface.bindings)
+        {
+            if (resource.set != 1 || resource.type != vk::DescriptorType::eUniformBuffer)
+            {
+                continue;
+            }
+
+            if (resource.count != 1 || resource.blockSize == 0)
+            {
+                throw std::runtime_error("Invalid material UBO: " + resource.name);
+            }
+
+            auto& target = cached.uniformBuffers[resource.binding];
+
+            if (target.buffer.buffer != VK_NULL_HANDLE)
+            {
+                if (target.size != resource.blockSize)
+                {
+                    throw std::runtime_error("Material UBO layout changed without cache reset: " + resource.name);
+                }
+
+                continue;
+            }
+
+            target.buffer = _resourceManager->createUniformBuffer(resource.blockSize);
+
+            if (target.buffer.buffer == VK_NULL_HANDLE || target.buffer.mapped == nullptr)
+            {
+                throw std::runtime_error("Failed to create material UBO: " + resource.name);
+            }
+
+            target.size = resource.blockSize;
+        }
+    }
+
+    void Renderer::clearMaterialSets()
+    {
+        // L'appelant doit avoir attendu la fin des utilisations GPU.
+        for (auto& [key, cached] : materialSets)
+        {
+            cached.set = vk::raii::DescriptorSet{nullptr};
+
+            for (auto& [binding, uniform] : cached.uniformBuffers)
+            {
+                if (uniform.buffer.buffer != VK_NULL_HANDLE)
+                {
+                    _resourceManager->destroyBuffer(uniform.buffer);
+                }
+            }
+        }
+
+        materialSets.clear();
     }
 }

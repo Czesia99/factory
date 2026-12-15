@@ -7,11 +7,36 @@
 
 namespace mvel
 {
+    enum class ShaderScalarType
+    {
+        Unknown,
+        Float,
+        Int,
+        UInt
+    };
+
+    enum class ShaderMatrixLayout
+    {
+        None,
+        RowMajor,
+        ColumnMajor
+    };
+
     struct ShaderField
     {
         std::string path;
         uint32_t offset = 0;
         uint32_t size = 0;
+
+        ShaderScalarType scalarType = ShaderScalarType::Unknown;
+        uint32_t bitWidth = 0;
+        uint32_t vectorSize = 1;
+
+        uint32_t matrixRows = 0;
+        uint32_t matrixColumns = 0;
+        uint32_t matrixStride = 0;
+
+        ShaderMatrixLayout matrixLayout = ShaderMatrixLayout::None;
 
         bool operator==(const ShaderField&) const = default;
     };

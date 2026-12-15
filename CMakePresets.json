@@ -29,11 +29,40 @@
     "inherits": "linux-debug",
     "binaryDir": "${sourceDir}/build-asan",
     "cacheVariables": { "ENABLE_ASAN": "ON" }
+  },
+  {
+    "name": "windows-msvc-base",
+    "hidden": true,
+    "generator": "Ninja",
+    "condition": {
+      "type": "equals",
+      "lhs": "${hostSystemName}",
+      "rhs": "Windows"
+    },
+    "cacheVariables": {
+      "CMAKE_C_COMPILER": "cl",
+      "CMAKE_CXX_COMPILER": "cl",
+      "ENABLE_ASAN": "OFF"
+    }
+  },
+  {
+    "name": "windows-release",
+    "inherits": "windows-msvc-base",
+    "binaryDir": "${sourceDir}/build-windows-release",
+    "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+  },
+  {
+    "name": "windows-debug",
+    "inherits": "windows-msvc-base",
+    "binaryDir": "${sourceDir}/build-windows-debug",
+    "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
   }
 ],
   "buildPresets": [
     { "name": "linux-release", "configurePreset": "linux-release" },
     { "name": "linux-debug", "configurePreset": "linux-debug" },
-    { "name": "linux-asan", "configurePreset": "linux-asan" }
+    { "name": "linux-asan", "configurePreset": "linux-asan" },
+    { "name": "windows-release", "configurePreset": "windows-release" },
+    { "name": "windows-debug", "configurePreset": "windows-debug" }
   ]
 }

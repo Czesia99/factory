@@ -59,10 +59,18 @@ namespace mvel
         }
     };
 
+    struct MaterialUniformBuffer
+    {
+        Buffer buffer;
+        vk::DeviceSize size = 0;
+    };
+
     struct CachedMaterialSet
     {
         vk::raii::DescriptorSet set = nullptr;
         uint64_t revision = 0;
+
+        std::unordered_map<uint32_t, MaterialUniformBuffer> uniformBuffers;
     };
 
     constexpr uint32_t MAX_MATERIAL_SETS = 512;
@@ -115,5 +123,7 @@ namespace mvel
                 vk::ImageLayout newLayout, vk::AccessFlags2 srcAccessMask,
                 vk::AccessFlags2 dstAccessMask, vk::PipelineStageFlags2 srcStageMask,
                 vk::PipelineStageFlags2 dstStageMask);
+            void ensureMaterialBuffers(const PipelineInstance& pipeline, CachedMaterialSet& cached);
+            void clearMaterialSets();
     };
 }

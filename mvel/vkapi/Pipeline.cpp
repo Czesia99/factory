@@ -66,6 +66,64 @@ namespace
         return result;
     }
 
+    mvel::ShaderField reflectField(const SpvReflectBlockVariable& member, const std::string& path)
+    {
+        if (member.type_description == nullptr)
+        {
+            throw std::runtime_error("Missing field type: " + path);
+        }
+
+        mvel::ShaderField field;
+        field.path = path;
+        field.offset = member.absolute_offset;
+        field.size = member.size;
+        field.bitWidth = member.numeric.scalar.width;
+
+        const auto flags = member.type_description->type_flags;
+
+        if (flags & SPV_REFLECT_TYPE_FLAG_FLOAT)
+        {
+            field.scalarType = mvel::ShaderScalarType::Float;
+        }
+        else if (flags & SPV_REFLECT_TYPE_FLAG_INT)
+        {
+            field.scalarType = member.numeric.scalar.signedness ? mvel::ShaderScalarType::Int : mvel::ShaderScalarType::UInt;
+        }
+        else
+        {
+            throw std::runtime_error("Unsupported field scalar type: " + path);
+        }
+
+        if (field.bitWidth != 32)
+        {
+            throw std::runtime_error("Only 32-bit field components are supported: " + path);
+        }
+
+        if (flags & SPV_REFLECT_TYPE_FLAG_MATRIX)
+        {
+            field.matrixRows = member.numeric.matrix.row_count;
+            field.matrixColumns = member.numeric.matrix.column_count;
+            field.matrixStride = member.numeric.matrix.stride;
+
+            const bool rowMajor = (member.decoration_flags & SPV_REFLECT_DECORATION_ROW_MAJOR) != 0;
+
+            const bool columnMajor = (member.decoration_flags & SPV_REFLECT_DECORATION_COLUMN_MAJOR) != 0;
+
+            if (rowMajor == columnMajor || field.matrixStride == 0)
+            {
+                throw std::runtime_error("Missing or inconsistent matrix layout: " + path);
+            }
+
+            field.matrixLayout = rowMajor ? mvel::ShaderMatrixLayout::RowMajor : mvel::ShaderMatrixLayout::ColumnMajor;
+        }
+        else if (flags & SPV_REFLECT_TYPE_FLAG_VECTOR)
+        {
+            field.vectorSize = member.numeric.vector.component_count;
+        }
+
+        return field;
+    }
+
     void collectBlockFields(const SpvReflectBlockVariable& block, const std::string& parentPath, std::vector<mvel::ShaderField>& fields)
     {
         for (uint32_t i = 0; i < block.member_count; ++i)
@@ -84,11 +142,7 @@ namespace
             {
                 collectBlockFields(member, path, fields);
             } else {
-                fields.push_back({
-                    .path = path,
-                    .offset = member.absolute_offset,
-                    .size = member.size
-                });
+                fields.push_back(reflectField(member, path));
             }
         }
     }
@@ -317,6 +371,31 @@ namespace mvel
                 << " name=" << binding.name
                 << " stages=" << vk::to_string(binding.stages)
                 << std::endl;
+
+            for (const auto& field : binding.fields)
+            {
+                std::cout
+                    << "    " << field.path
+                    << " scalarType=" << static_cast<int>(field.scalarType)
+                    << " bits=" << field.bitWidth
+                    << " vectorSize=" << field.vectorSize
+                    << " offset=" << field.offset
+                    << " size=" << field.size;
+
+                if (field.matrixRows != 0)
+                {
+                    std::cout
+                        << " matrix="
+                        << field.matrixRows << "x" << field.matrixColumns
+                        << " stride=" << field.matrixStride
+                        << " layout="
+                        << (field.matrixLayout == mvel::ShaderMatrixLayout::RowMajor
+                            ? "row-major"
+                            : "column-major");
+                }
+
+                std::cout << '\n';
+            }
         }
 
         vk::ShaderModuleCreateInfo createInfo{
@@ -473,9 +552,13 @@ namespace mvel
                 continue;
             }
 
-            if (resource.type != vk::DescriptorType::eCombinedImageSampler || resource.count != 1)
+            const bool supportedType = resource.type == vk::DescriptorType::eCombinedImageSampler || resource.type == vk::DescriptorType::eUniformBuffer;
+
+            if (!supportedType || resource.count != 1)
             {
-                throw std::runtime_error("Material resources currently support " "only individual combined image samplers");
+                throw std::runtime_error(
+                    "Material resources support only individual "
+                    "combined image samplers and uniform buffers");
             }
 
             bindings.push_back({
