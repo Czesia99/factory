@@ -47,8 +47,11 @@ namespace mvel
 
             Buffer createUniformBuffer(vk::DeviceSize size);
             Buffer createStorageBuffer(vk::DeviceSize size);
+            void flushBuffer(const Buffer& buffer, vk::DeviceSize size);
             void destroyBuffer(Buffer& buffer);
 
+            uint32_t cloneMaterial(uint32_t materialID);
+            void setModelMaterialsPipeline(uint32_t modelID, uint32_t pipelineID);
             void cleanup();
         private:
             std::optional<uint32_t> findTexture(const std::string& path, VkFormat format) const;

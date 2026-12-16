@@ -20,7 +20,8 @@ namespace mvel
                 .entity = entity,
                 .modelMatrix = transform.getModelMatrix(),
                 .pipelineID = render.pipelineID,
-                .modelID = render.modelID
+                .modelID = render.modelID,
+                .materialOverrides = render.materialOverrides
             });
         }
     }

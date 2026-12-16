@@ -26,6 +26,8 @@ namespace factory
         uint32_t pbr = PipelineManager::get().getPipelineID("pbr");
         uint32_t anime = PipelineManager::get().getPipelineID("anime");
         auto &c = MvelEngine::get().coordinator;
+        auto& resources = MvelEngine::get().vctx.resourceManager;
+
 
         Entity ak = createEntity();
         c.AddComponent(ak, NameComponent{.name = "ak47"});
@@ -33,13 +35,17 @@ namespace factory
         c.AddComponent(ak, RenderComponent{.pipelineID = pbr, .modelID = loadAssimpModel("../assets/models/ak47/ak.obj")});
 
         Entity silverwolf = createEntity();
-        c.AddComponent(silverwolf, NameComponent{.name = "silverwolf"});
-        c.AddComponent(silverwolf, Transform{glm::vec3(0.0f, 1.0f, 0.0f)});
-        c.AddComponent(silverwolf, RenderComponent{.pipelineID = anime, .modelID = loadAssimpModel("../assets/models/silverwolf/source/SilverWolfV2.fbx")});
+        const uint32_t silverwolfModelID = loadAssimpModel("../assets/models/silverwolf/source/SilverWolfV2.fbx");
+        resources.setModelMaterialsPipeline(silverwolfModelID, anime);
+        c.AddComponent(silverwolf, RenderComponent{.pipelineID = anime, .modelID = silverwolfModelID});
+
         Entity kafka = createEntity();
-        c.AddComponent(kafka, NameComponent{.name = "kafka"});
-        c.AddComponent(kafka, Transform{.position = glm::vec3(1.0f, 1.0f, 0.0f), .scale = glm::vec3(0.1f)});
-        c.AddComponent(kafka, RenderComponent{.pipelineID = anime, .modelID = loadAssimpModel("../assets/models/star-rail-kafka/source/KafkaV0.fbx")});
+        const uint32_t kafkaModelID = loadAssimpModel("../assets/models/star-rail-kafka/source/KafkaV0.fbx");
+
+        resources.setModelMaterialsPipeline(kafkaModelID, anime);
+
+        c.AddComponent(kafka, RenderComponent{.pipelineID = anime, .modelID = kafkaModelID});
+
     }
 
     void TestScene::onExit()

@@ -274,6 +274,15 @@ namespace mvel
         return result;
     }
 
+    void GpuAllocator::flushBuffer(const Buffer& buffer, vk::DeviceSize size)
+    {
+        const VkResult result = vmaFlushAllocation(allocator, buffer.allocation, 0, size);
+        if (result != VK_SUCCESS)
+        {
+            throw std::runtime_error("Failed to flush buffer allocation");
+        }
+    }
+
     void GpuAllocator::destroyImage(AllocatedImage& image)
     {
         VmaAllocatorInfo info{};

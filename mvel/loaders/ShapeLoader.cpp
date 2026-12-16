@@ -4,6 +4,7 @@
 #include <mvel/MvelEngine.hpp>
 #include <mvel/tools/Utils.hpp>
 #include <mvel/vkapi/ResourceManager.hpp>
+#include <mvel/vkapi/Pipeline.hpp>
 
 #include <string>
 #include <utility>
@@ -25,6 +26,7 @@ namespace mvel
         const uint32_t meshID = rm.createMesh(shape.vertices, shape.indices);
 
         Material material{};
+        material.pipelineID = PipelineManager::get().getPipelineID("default");
         material.name = shape.name + "_material";
         material.setTexture("diffuseMap", 0);
         material.setTexture("metallic", 0);

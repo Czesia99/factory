@@ -68,7 +68,10 @@ namespace mvel
     struct CachedMaterialSet
     {
         vk::raii::DescriptorSet set = nullptr;
-        uint64_t revision = 0;
+
+        uint64_t textureRevision = 0;
+        uint64_t parameterRevision = 0;
+        bool initialized = false;
 
         std::unordered_map<uint32_t, MaterialUniformBuffer> uniformBuffers;
     };

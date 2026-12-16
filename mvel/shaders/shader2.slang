@@ -33,6 +33,13 @@ struct PushConstants {
 [[vk::binding(1, 0)]] StructuredBuffer<ObjBufferObject> objectSSBO;
 
 [[vk::binding(0, 1)]] Sampler2D diffuseMap;
+struct MaterialParams
+{
+    float3 tint;
+    float tintStrength;
+};
+
+[[vk::binding(1, 1)]] ConstantBuffer<MaterialParams> params;
 
 struct VSOutput {
     float4 pos : SV_Position;
@@ -79,5 +86,10 @@ float4 fragMain(VSOutput vertIn) : SV_TARGET {
     float3 totalLighting = saturate(ambient + diffuse);
 
     float4 texColor = diffuseMap.Sample(vertIn.fragTexCoord);
-    return float4(texColor.rgb * totalLighting, texColor.a);
+
+    float strength = saturate(params.tintStrength);
+
+    float3 tint = lerp(float3(1.0, 1.0, 1.0), params.tint,strength);
+
+    return float4(texColor.rgb * totalLighting * tint, texColor.a);
 }

@@ -5,6 +5,7 @@
 #include <mvel/Vertex.hpp>
 #include <mvel/tools/Utils.hpp>
 #include <mvel/vkapi/ResourceManager.hpp>
+#include <mvel/vkapi/Pipeline.hpp>
 
 #include <assimp/Importer.hpp>
 #include <assimp/material.h>
@@ -109,8 +110,7 @@ namespace mvel
         return 0;
     }
 
-    static uint32_t loadMeshMaterial(unsigned int materialIndex, const aiScene* scene, const std::string& base_dir,
-                                     std::vector<std::optional<uint32_t>>& materialIDs)
+    static uint32_t loadMeshMaterial(unsigned int materialIndex, const aiScene* scene, const std::string& base_dir, std::vector<std::optional<uint32_t>>& materialIDs)
     {
         auto &rm = MvelEngine::get().vctx.resourceManager;
         const bool hasMaterial = materialIndex < scene->mNumMaterials;
@@ -119,6 +119,7 @@ namespace mvel
             return *cachedID;
 
         Material mat{};
+        mat.pipelineID = PipelineManager::get().getPipelineID("pbr");
         if (!hasMaterial)
         {
             mat.setTexture("diffuseMap", 0);

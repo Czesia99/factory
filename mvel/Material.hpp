@@ -2,6 +2,8 @@
 
 #include <cstdint>
 #include <string>
+#include <optional>
+
 #include <mvel/MaterialTextures.hpp>
 #include <mvel/MaterialParameters.hpp>
 #include <mvel/MaterialValidation.hpp>
@@ -11,6 +13,8 @@ namespace mvel
     struct Material
     {
         std::string name;
+        std::optional<uint32_t> pipelineID;
+
         MaterialTextures textureBindings;
         MaterialParameters parameters;
 
@@ -22,6 +26,11 @@ namespace mvel
         uint32_t getTexture(const std::string& resourceName) const
         {
             return textureBindings.getTexture(resourceName);
+        }
+
+        std::optional<uint32_t> findTexture(const std::string& resourceName) const
+        {
+            return textureBindings.findTexture(resourceName);
         }
 
         uint64_t getTextureRevision() const

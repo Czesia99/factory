@@ -44,13 +44,18 @@ namespace mvel
             bool display = false;
         private:
             std::optional<Entity> selectedEntity;
+            bool materialInspectorOpen = false;
             std::optional<Entity> materialInspectorEntity;
             std::string modelBrowserError;
-            std::string textureBrowserError;
+            std::string materialInspectorError;
             struct TextureTarget
             {
-                uint32_t materialID;
+                uint32_t modelID;
                 std::size_t slot;
+                uint32_t materialID;
+                uint32_t pipelineID;
+                std::string resourceName;
+                VkFormat format;
             };
             std::optional<TextureTarget> textureTarget;
             static constexpr uint32_t maxTexturePreviews = 512;

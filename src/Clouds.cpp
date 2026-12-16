@@ -41,6 +41,17 @@ namespace factory
         };
 
         uint32_t planeModelID = loadShapeModel(planeShape);
+        auto& resources = MvelEngine::get().vctx.resourceManager;
+
+        const auto& shaderInterface = PipelineManager::get().getPipeline(defaultID).shaderInterface;
+
+        for (const auto& mesh : resources.models.at(planeModelID))
+        {
+            auto& material = resources.materials.at(mesh.matID);
+            material.pipelineID = defaultID;
+            material.set(shaderInterface, "params.tint", glm::vec3(1.0f, 0.15f, 0.15f));
+            material.set(shaderInterface,"params.tintStrength", 1.0f);
+        }
 
         Entity plane = createEntity();
         c.AddComponent(plane, NameComponent{.name = "plane"});

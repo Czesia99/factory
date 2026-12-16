@@ -48,10 +48,24 @@ namespace mvel
 
     void Scene::onEnter()
     {
-        Entity ak = createEntity();
+        Entity chipsbag = createEntity();
         auto& c = MvelEngine::get().coordinator;
-        c.AddComponent(ak, Transform{glm::vec3(-4.0f, 0.0f, 0.0f)});
-        c.AddComponent(ak, RenderComponent{.pipelineID = 0, .modelID = loadAssimpModel("../assets/models/chipsbag/chips2.obj")});
+        auto& resources = MvelEngine::get().vctx.resourceManager;
+
+        const uint32_t modelID = loadAssimpModel("../assets/models/chipsbag/chips2.obj");
+
+        const uint32_t pipelineID = PipelineManager::get().getPipelineID("default");
+
+        resources.setModelMaterialsPipeline(modelID, pipelineID);
+
+        c.AddComponent(
+            chipsbag,
+            RenderComponent{
+                .pipelineID = pipelineID,
+                .modelID = modelID
+            }
+        );
+
     }
 
     void Scene::onUpdate(float dt)

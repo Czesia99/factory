@@ -146,9 +146,32 @@ namespace mvel
         return _allocator->createStorageBuffer(size);
     }
 
+    void ResourceManager::flushBuffer(const Buffer& buffer, vk::DeviceSize size)
+    {
+        _allocator->flushBuffer(buffer, size);
+    }
+
     void ResourceManager::destroyBuffer(Buffer& buffer)
     {
         _allocator->destroyBuffer(buffer);
+    }
+
+    uint32_t ResourceManager::cloneMaterial(uint32_t materialID)
+    {
+        const auto id = static_cast<uint32_t>(materials.size());
+        if (!materials.try_emplace(id, materials.at(materialID)).second)
+            throw std::runtime_error("Failed to allocate a unique material ID");
+        return id;
+    }
+
+    void ResourceManager::setModelMaterialsPipeline(uint32_t modelID, uint32_t pipelineID)
+    {
+        const auto& meshes = models.at(modelID);
+
+        for (const auto& mesh : meshes)
+        {
+            materials.at(mesh.matID).pipelineID = pipelineID;
+        }
     }
 
     void ResourceManager::cleanup()

@@ -151,27 +151,7 @@ namespace mvel
             if (componentHeader<RenderComponent>(coordinator, entity, "Render Component"))
             {
                 auto& render = coordinator.GetComponent<RenderComponent>(entity);
-                const auto& pipelines = engine.vctx.pipelineManager.getPipelines();
-                const auto currentPipeline = pipelines.find(render.pipelineID);
-                const char* pipelineLabel = currentPipeline != pipelines.end() ? currentPipeline->second.name.c_str() : "Unavailable";
-
-                if (ImGui::BeginCombo("Pipeline", pipelineLabel))
-                {
-                    for (const auto& [id, pipeline] : pipelines)
-                    {
-                        if (pipeline.name == "skybox") continue;
-
-                        ImGui::PushID(static_cast<int>(id));
-                        const bool selected = render.pipelineID == id;
-
-                        if (ImGui::Selectable(pipeline.name.c_str(), selected))
-                            render.pipelineID = id;
-                        if (selected)
-                            ImGui::SetItemDefaultFocus();
-                        ImGui::PopID();
-                    }
-                    ImGui::EndCombo();
-                }
+                ImGui::TextDisabled("Choose the pipeline in Material Inspector.");
 
                 const auto& resources = engine.vctx.resourceManager;
                 const char* modelLabel = "Unavailable";
@@ -194,7 +174,7 @@ namespace mvel
 
                         const bool selected = render.modelID == id;
                         if (ImGui::Selectable(path.c_str(), selected))
-                            render.modelID = id;
+                            render.setModel(id);
                         if (selected)
                             ImGui::SetItemDefaultFocus();
                     }
@@ -205,8 +185,8 @@ namespace mvel
                 ImGui::BeginDisabled(!resources.models.contains(render.modelID));
                 if (ImGui::Button("Inspect Material"))
                 {
-                    materialInspectorEntity = entity;
-                    textureBrowserError.clear();
+                    materialInspectorOpen = true;
+                    materialInspectorError.clear();
                     ImGui::SetWindowFocus("Material Inspector");
                 }
                 ImGui::EndDisabled();
@@ -297,7 +277,7 @@ namespace mvel
                     const auto utf8Path = dialog->getFilePathName(IGFD_ResultMode_KeepInputFile);
                     const fs::path path{std::u8string(utf8Path.begin(), utf8Path.end())};
                     const auto relative = path.lexically_relative(fs::current_path());
-                    render.modelID = loadAssimpModel(modelPathString(relative.empty() ? path : relative));
+                    render.setModel(loadAssimpModel(modelPathString(relative.empty() ? path : relative)));
                 }
                 catch (const std::exception& error)
                 {

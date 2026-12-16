@@ -38,6 +38,7 @@ namespace mvel
             AllocatedImage createImageTexture(Buffer &imgBuffer, uint32_t width, uint32_t height, uint32_t mipLevels, VkFormat format);
             AllocatedImage createColorAttachment(uint32_t width, uint32_t height, VkFormat format, VkSampleCountFlagBits samples);
 
+            void flushBuffer(const Buffer& buffer, vk::DeviceSize size);
             void destroyImage(AllocatedImage &image);
             void immediateSubmit(std::function<void(vk::raii::CommandBuffer&)> fn);
             void uploadVertex(const std::vector<Vertex> &vertices, Buffer &buffer);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -31,17 +32,19 @@ namespace mvel
                 }
             }
 
-            uint32_t getTexture(const std::string& name) const
+            std::optional<uint32_t> findTexture(const std::string& name) const
             {
                 const auto it = textures.find(name);
-
                 if (it == textures.end())
-                {
-                    throw std::runtime_error(
-                        "Missing material texture: " + name);
-                }
-
+                    return std::nullopt;
                 return it->second;
+            }
+
+            uint32_t getTexture(const std::string& name) const
+            {
+                if (const auto textureID = findTexture(name))
+                    return *textureID;
+                throw std::runtime_error("Missing material texture: " + name);
             }
 
             uint64_t getRevision() const

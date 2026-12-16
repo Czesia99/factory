@@ -11,6 +11,8 @@
 #include <mvel/Mesh.hpp>
 #include <mvel/MeshItem.hpp>
 #include <mvel/tools/Utils.hpp>
+#include <mvel/MaterialPacking.hpp>
+
 
 namespace mvel
 {
@@ -214,31 +216,44 @@ namespace mvel
     {
         const auto& material = _resourceManager->materials.at(matID);
         const auto& pipeline = _pipelineManager->getPipeline(pipelineID);
-        const auto revision = material.getTextureRevision();
+
+        const auto textureRevision = material.getTextureRevision();
+        const auto parameterRevision = material.getParameterRevision();
 
         auto& cached = materialSets[MaterialKey{pipelineID, matID, frameIndex}];
+
         ensureMaterialBuffers(pipeline, cached);
-        if (*cached.set && cached.revision == revision)
-            return *cached.set;
 
-        // Résoudre les textures avant d'allouer ou de modifier le set.
-        std::vector<vk::DescriptorImageInfo> infos;
+        const bool updateDescriptors = !cached.initialized || cached.textureRevision != textureRevision;
+        const bool updateParameters = !cached.initialized || cached.parameterRevision != parameterRevision;
 
-        for (const auto& resource : pipeline.shaderInterface.bindings)
+        if (!updateDescriptors && !updateParameters)
         {
-            if (resource.set != 1)
-                continue;
-
-            const auto textureID = material.getTexture(resource.name);
-            const auto& texture = _resourceManager->textures.at(textureID);
-
-            infos.push_back({
-                .sampler = texture.sampler,
-                .imageView = texture.view,
-                .imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal
-            });
+            return *cached.set;
         }
 
+        if (updateParameters)
+        {
+            for (const auto& resource : pipeline.shaderInterface.bindings)
+            {
+                if (resource.set != 1 || resource.type != vk::DescriptorType::eUniformBuffer)
+                    continue;
+
+                const auto bytes = packMaterialBlock(resource, material);
+                auto& uniform = cached.uniformBuffers.at(resource.binding);
+
+                if (bytes.size() != uniform.size || uniform.buffer.mapped == nullptr)
+                {
+                    throw std::runtime_error("Invalid material UBO storage: " + resource.name);
+                }
+
+                std::memcpy(uniform.buffer.mapped, bytes.data(), bytes.size());
+
+                _resourceManager->flushBuffer(uniform.buffer, uniform.size);
+            }
+        }
+
+        // 2. Créer le descriptor set lors de sa première utilisation.
         if (!*cached.set)
         {
             vk::DescriptorSetAllocateInfo allocInfo{
@@ -251,30 +266,82 @@ namespace mvel
             cached.set = std::move(sets[0]);
         }
 
-        std::vector<vk::WriteDescriptorSet> writes;
-        writes.reserve(infos.size());
-
-        size_t index = 0;
-        for (const auto& resource : pipeline.shaderInterface.bindings)
+        // 3. Brancher textures et buffers dans le descriptor set.
+        if (updateDescriptors)
         {
-            if (resource.set != 1)
-                continue;
+            std::vector<vk::DescriptorImageInfo> imageInfos;
+            std::vector<vk::DescriptorBufferInfo> bufferInfos;
+            std::vector<vk::WriteDescriptorSet> writes;
 
-            writes.push_back({
-                .dstSet = *cached.set,
-                .dstBinding = resource.binding,
-                .descriptorCount = 1,
-                .descriptorType = resource.type,
-                .pImageInfo = &infos[index++]
-            });
+            const auto capacity = pipeline.shaderInterface.bindings.size();
+
+            imageInfos.reserve(capacity);
+            bufferInfos.reserve(capacity);
+            writes.reserve(capacity);
+
+            for (const auto& resource : pipeline.shaderInterface.bindings)
+            {
+                if (resource.set != 1)
+                {
+                    continue;
+                }
+
+                vk::WriteDescriptorSet write{
+                    .dstSet = *cached.set,
+                    .dstBinding = resource.binding,
+                    .descriptorCount = 1,
+                    .descriptorType = resource.type
+                };
+
+                if (resource.type == vk::DescriptorType::eCombinedImageSampler)
+                {
+                    const auto textureID = material.getTexture(resource.name);
+                    const auto& texture =
+                        _resourceManager->textures.at(textureID);
+
+                    imageInfos.push_back({
+                        .sampler = texture.sampler,
+                        .imageView = texture.view,
+                        .imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal
+                    });
+
+                    write.pImageInfo = &imageInfos.back();
+                }
+                else if (resource.type == vk::DescriptorType::eUniformBuffer)
+                {
+                    const auto& uniform =
+                        cached.uniformBuffers.at(resource.binding);
+
+                    bufferInfos.push_back({
+                        .buffer = vk::Buffer(uniform.buffer.buffer),
+                        .offset = 0,
+                        .range = uniform.size
+                    });
+
+                    write.pBufferInfo = &bufferInfos.back();
+                }
+                else
+                {
+                    throw std::runtime_error(
+                        "Unsupported material resource: " + resource.name);
+                }
+
+                writes.push_back(write);
+            }
+
+            if (!writes.empty())
+            {
+                _device->logicalDevice.updateDescriptorSets(writes, nullptr);
+            }
         }
 
-        if (!writes.empty())
-            _device->logicalDevice.updateDescriptorSets(writes, nullptr);
+        cached.textureRevision = textureRevision;
+        cached.parameterRevision = parameterRevision;
+        cached.initialized = true;
 
-        cached.revision = revision;
         return *cached.set;
     }
+
 
     FrameData& Renderer::currentFrame()
     {
@@ -450,30 +517,47 @@ namespace mvel
 
         uint32_t lastPipeline = UINT32_MAX;
 
-        for (uint32_t i = 0; i < items.size(); i++)
+        for (uint32_t i = 0; i < items.size(); ++i)
         {
             const RenderItem& item = items[i];
-            const PipelineInstance& pipeline = _pipelineManager->getPipeline(item.pipelineID);
+            const auto& meshes = _resourceManager->models.at(item.modelID);
 
-            if (item.pipelineID != lastPipeline)
+            for (std::size_t slot = 0; slot < meshes.size(); ++slot)
             {
-                cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, *pipeline.pipeline);
-                cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline.pipelineLayout, 0, *globalDescriptorSets[frameIndex], nullptr);
-                lastPipeline = item.pipelineID;
-            }
+                const auto& meshItem = meshes[slot];
+                const auto matID = item.materialOverrides.resolve(slot, meshItem.matID);
+                const auto& material = _resourceManager->materials.at(matID);
+                const uint32_t pipelineID = material.pipelineID.value_or(item.pipelineID);
 
-            ObjectPushConstants push{ .objectIndex = i };
-            cmd.pushConstants(*pipeline.pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0, sizeof(ObjectPushConstants), &push);
+                const auto& pipeline = _pipelineManager->getPipeline(pipelineID);
 
-            std::vector<MeshItem>& meshes = _resourceManager->models[item.modelID];
+                if (pipelineID != lastPipeline)
+                {
+                    cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, *pipeline.pipeline);
+                    cmd.bindDescriptorSets(
+                        vk::PipelineBindPoint::eGraphics,
+                        *pipeline.pipelineLayout,
+                        0,
+                        *globalDescriptorSets[frameIndex],
+                        nullptr);
 
-            for (const auto& meshItem : meshes)
-            {
+                    lastPipeline = pipelineID;
+                }
+
+                ObjectPushConstants push{ .objectIndex = i };
+                cmd.pushConstants(*pipeline.pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0, sizeof(push), &push);
+
                 const Mesh& mesh = _resourceManager->getMesh(meshItem.meshID);
-
-                cmd.bindVertexBuffers(0, vk::Buffer(mesh.vertexBuffer.buffer), { 0 });
+                cmd.bindVertexBuffers(0, vk::Buffer(mesh.vertexBuffer.buffer), {0});
                 cmd.bindIndexBuffer(vk::Buffer(mesh.indexBuffer.buffer), 0, vk::IndexType::eUint32);
-                cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline.pipelineLayout, 1, getMaterialSet(item.pipelineID, meshItem.matID), nullptr);
+
+                cmd.bindDescriptorSets(
+                    vk::PipelineBindPoint::eGraphics,
+                    *pipeline.pipelineLayout,
+                    1,
+                    getMaterialSet(pipelineID, matID),
+                    nullptr);
+
                 cmd.drawIndexed(mesh.indexCount, 1, 0, 0, 0);
             }
         }
@@ -489,21 +573,28 @@ namespace mvel
         for (uint32_t i = 0; i < items.size(); ++i)
         {
             const RenderItem& item = items[i];
-            if (item.pipelineID != animeID)
-                continue;
 
             ObjectPushConstants push{ .objectIndex = i };
             cmd.pushConstants(*outline.pipelineLayout, vk::ShaderStageFlagBits::eVertex, 0, sizeof(push), &push);
 
             const auto& meshes = _resourceManager->models.at(item.modelID);
-            for (const auto& meshItem : meshes)
+            for (std::size_t slot = 0; slot < meshes.size(); ++slot)
             {
+                const auto& meshItem = meshes[slot];
+                const auto matID = item.materialOverrides.resolve(slot, meshItem.matID);
+                const auto& material = _resourceManager->materials.at(matID);
+                const uint32_t materialPipelineID = material.pipelineID.value_or(item.pipelineID);
+
+                if (materialPipelineID != animeID)
+                {
+                    continue;
+                }
+
                 const Mesh& mesh = _resourceManager->getMesh(meshItem.meshID);
                 cmd.bindVertexBuffers(0, vk::Buffer(mesh.vertexBuffer.buffer), { 0 });
                 cmd.bindIndexBuffer(vk::Buffer(mesh.indexBuffer.buffer), 0, vk::IndexType::eUint32);
 
-                cmd.bindDescriptorSets(graphics, *outline.pipelineLayout, 1,
-                                    getMaterialSet(outlineID, meshItem.matID), nullptr);
+                cmd.bindDescriptorSets(graphics, *outline.pipelineLayout, 1, getMaterialSet(outlineID, matID), nullptr);
                 cmd.drawIndexed(mesh.indexCount, 1, 0, 0, 0);
             }
         }
