@@ -91,6 +91,11 @@ namespace mvel
         });
 
         vctx.pipelineManager.createPipeline({
+            .name = "clouds",
+            .shaderPath = "../mvel/shaders/clouds.spv"
+        });
+
+        vctx.pipelineManager.createPipeline({
             .name = "anime_outline",
             .shaderPath = "../mvel/shaders/anime_outline.spv",
             // .polygonMode = vk::PolygonMode::eLine,
