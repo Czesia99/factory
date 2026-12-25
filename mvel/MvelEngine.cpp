@@ -8,6 +8,10 @@
 #include <chrono>
 #include <exception>
 
+#include <mvel/shapes/cube.hpp>
+#include <mvel/shapes/plane.hpp>
+#include <mvel/loaders/ShapeLoader.hpp>
+
 #ifdef IMGUI_IMPL_VULKAN_USE_VOLK
 #define VOLK_IMPLEMENTATION
 #include <volk.h>
@@ -18,6 +22,7 @@ namespace mvel
     void MvelEngine::run()
     {
         try {
+            initDefaults();
             mainLoop();
         } catch (const std::exception& e) {
             std::cerr << "Fatal: " << e.what() << "\n";
@@ -62,8 +67,6 @@ namespace mvel
 	    signature.set(coordinator.GetComponentType<RenderComponent>());
 
         coordinator.SetSystemSignature<RenderSystem>(signature);
-
-        initDefaults();
     }
 
     void MvelEngine::initDefaults()
@@ -96,6 +99,12 @@ namespace mvel
         });
 
         vctx.pipelineManager.createPipeline({
+            .name = "debug_lines",
+            .shaderPath = "../mvel/shaders/debug_lines.spv",
+            .topology = vk::PrimitiveTopology::eLineList
+        });
+
+        vctx.pipelineManager.createPipeline({
             .name = "anime_outline",
             .shaderPath = "../mvel/shaders/anime_outline.spv",
             // .polygonMode = vk::PolygonMode::eLine,
@@ -111,6 +120,9 @@ namespace mvel
         });
 
         vctx.resourceManager.createTextureImage("../assets/textures/texture0.jpg");
+
+        cubeID = loadShapeModel(mvel::cube);
+        planeID = loadShapeModel(mvel::plane);
 
         addScene("default", new DefaultScene());
     }

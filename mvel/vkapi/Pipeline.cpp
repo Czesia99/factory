@@ -418,7 +418,7 @@ namespace mvel
                                                                 .pVertexAttributeDescriptions    = attributeDescriptions.data() };
 
 
-        vk::PipelineInputAssemblyStateCreateInfo inputAssembly {.topology = vk::PrimitiveTopology::eTriangleList};
+        vk::PipelineInputAssemblyStateCreateInfo inputAssembly {.topology = config.topology};
 
         vk::PipelineViewportStateCreateInfo viewportState{ .viewportCount = 1, .scissorCount = 1 };
 
@@ -440,13 +440,29 @@ namespace mvel
 
         vk::PipelineMultisampleStateCreateInfo multisampling {.rasterizationSamples = _device->msaaSamples, .sampleShadingEnable = vk::False};
 
-        vk::PipelineColorBlendAttachmentState colorBlendAttachment {
-            .blendEnable    = vk::False,
-            .colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG | vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA
-        };
+        vk::PipelineColorBlendStateCreateInfo colorBlending {};
+        vk::PipelineColorBlendAttachmentState colorBlendAttachment {};
 
-        vk::PipelineColorBlendStateCreateInfo colorBlending{.logicOpEnable = vk::False, .logicOp =  vk::LogicOp::eCopy, .attachmentCount = 1, .pAttachments =  &colorBlendAttachment };
-
+        if (config.blendEnable)
+        {
+            colorBlendAttachment = {
+                .blendEnable         = vk::True,
+                .srcColorBlendFactor = vk::BlendFactor::eSrcAlpha,
+                .dstColorBlendFactor = vk::BlendFactor::eOneMinusSrcAlpha,
+                .colorBlendOp        = vk::BlendOp::eAdd,
+                .srcAlphaBlendFactor = vk::BlendFactor::eOne,
+                .dstAlphaBlendFactor = vk::BlendFactor::eOneMinusSrcAlpha,
+                .alphaBlendOp        = vk::BlendOp::eAdd,
+                .colorWriteMask      = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG | vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA
+            };
+            colorBlending = vk::PipelineColorBlendStateCreateInfo{.logicOpEnable = vk::False, .logicOp =  vk::LogicOp::eCopy, .attachmentCount = 1, .pAttachments =  &colorBlendAttachment };
+        } else {
+            colorBlendAttachment = {
+                .blendEnable         = vk::False,
+                .colorWriteMask      = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG | vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA
+            };
+            colorBlending = vk::PipelineColorBlendStateCreateInfo{.logicOpEnable = vk::False, .logicOp =  vk::LogicOp::eCopy, .attachmentCount = 1, .pAttachments =  &colorBlendAttachment };
+        }
 
         vk::PipelineDepthStencilStateCreateInfo depthStencil{
             .depthTestEnable       = config.depthTest  ? vk::True : vk::False,

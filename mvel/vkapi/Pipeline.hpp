@@ -21,8 +21,10 @@ namespace mvel
         vk::CullModeFlags cullMode = vk::CullModeFlagBits::eFront;
         vk::FrontFace frontFace = vk::FrontFace::eClockwise;
         vk::Format depthFormat = vk::Format::eD32Sfloat;
+        vk::PrimitiveTopology topology = vk::PrimitiveTopology::eTriangleList;
         bool depthTest = true;
         bool depthWrite = true;
+        bool blendEnable = false;
     };
 
     struct PipelineInstance

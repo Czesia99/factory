@@ -38,14 +38,6 @@ namespace factory
         const uint32_t silverwolfModelID = loadAssimpModel("../assets/models/silverwolf/source/SilverWolfV2.fbx");
         resources.setModelMaterialsPipeline(silverwolfModelID, anime);
         c.AddComponent(silverwolf, RenderComponent{.pipelineID = anime, .modelID = silverwolfModelID});
-
-        Entity kafka = createEntity();
-        const uint32_t kafkaModelID = loadAssimpModel("../assets/models/star-rail-kafka/source/KafkaV0.fbx");
-
-        resources.setModelMaterialsPipeline(kafkaModelID, anime);
-
-        c.AddComponent(kafka, RenderComponent{.pipelineID = anime, .modelID = kafkaModelID});
-
     }
 
     void TestScene::onExit()

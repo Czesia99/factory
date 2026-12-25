@@ -1,12 +1,13 @@
 #pragma once
 #include <mvel/Vertex.hpp>
+#include <mvel/shapes/shape.hpp>
 
 #include <cstdint>
 #include <vector>
 
 namespace mvel
 {
-    const std::vector<Vertex> cube_vertices = {
+    inline const std::vector<Vertex> cube_vertices = {
         // Right (+X)
         {{ 1.0f, -1.0f, -1.0f}, {1.0f, 0.0f, 0.0f}, {1.0f, 1.0f}},
         {{ 1.0f, -1.0f,  1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f}},
@@ -44,18 +45,31 @@ namespace mvel
         {{ 1.0f,  1.0f, -1.0f}, {0.0f, 0.0f, -1.0f}, {1.0f, 0.0f}},
     };
 
-    const std::vector<uint32_t> cube_indices = {
-        // Front
-        1,  2,  0,    0,  2,  3,
-        // Back
-        7,  4,  5,    5,  6,  7,
-        // Left
-        11, 8,  9,    9,  10, 11,
-        // Right
-        14, 13, 12,   12, 15, 14,
-        // Top
-        17, 18, 16,   19, 16, 18,
-        // Bottom
-        20, 23, 22,   22, 21, 20,
+    inline const std::vector<uint32_t> cube_indices = {
+        // Right (+X)
+        1, 0, 2,    0, 3, 2,
+
+        // Left (-X)
+        7, 4, 5,    5, 6, 7,
+
+        // Top (+Y)
+        11, 8, 9,   9, 10, 11,
+
+        // Bottom (-Y)
+        14, 13, 12, 12, 15, 14,
+
+        // Front (+Z)
+        17, 18, 16, 19, 16, 18,
+
+        // Back (-Z)
+        20, 22, 23, 22, 20, 21,
     };
+
+    inline const Shape cube {
+        "mvel_cube",
+        cube_vertices,
+        cube_indices
+    };
+
+    inline uint32_t cubeID;
 }

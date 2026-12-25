@@ -14,6 +14,5 @@ namespace mvel
         uint32_t pipelineID;
         uint32_t modelID;
         MaterialOverrides materialOverrides;
-        // std::span<const MeshItem> meshes;
     };
 }
