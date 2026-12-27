@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+#include <mvel/MaterialOverrides.hpp>
 #include <mvel/scene/Scene.hpp>
 
 namespace factory
@@ -13,5 +15,8 @@ namespace factory
             void onExit() override;
             void onSetup() override;
             void onUpdate(float dt) override;
+
+        private:
+            uint32_t akModelID = 0;
     };
 }

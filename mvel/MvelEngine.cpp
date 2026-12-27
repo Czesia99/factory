@@ -10,6 +10,7 @@
 
 #include <mvel/shapes/cube.hpp>
 #include <mvel/shapes/plane.hpp>
+#include <mvel/shapes/box.hpp>
 #include <mvel/loaders/ShapeLoader.hpp>
 
 #ifdef IMGUI_IMPL_VULKAN_USE_VOLK
@@ -99,7 +100,7 @@ namespace mvel
         });
 
         vctx.pipelineManager.createPipeline({
-            .name = "debug_lines",
+            .name = "lines",
             .shaderPath = "../mvel/shaders/debug_lines.spv",
             .topology = vk::PrimitiveTopology::eLineList
         });
@@ -121,8 +122,13 @@ namespace mvel
 
         vctx.resourceManager.createTextureImage("../assets/textures/texture0.jpg");
 
+        auto lines = vctx.pipelineManager.getPipelineID("lines");
+
         cubeID = loadShapeModel(mvel::cube);
         planeID = loadShapeModel(mvel::plane);
+        boxID = loadShapeModel(mvel::box);
+
+        vctx.resourceManager.setModelMaterialsPipeline(boxID, lines);
 
         addScene("default", new DefaultScene());
     }

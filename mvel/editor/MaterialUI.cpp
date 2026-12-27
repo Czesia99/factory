@@ -210,6 +210,7 @@ namespace mvel
 
         auto& resources = engine.vctx.resourceManager;
         const auto& pipelineManager = engine.vctx.pipelineManager;
+        const auto defaultPipelineID = pipelineManager.getPipelineID("default");
         const auto& pipelines = pipelineManager.getPipelines();
         auto& render = coordinator.GetComponent<RenderComponent>(*materialInspectorEntity);
         const auto model = resources.models.find(render.modelID);
@@ -227,6 +228,60 @@ namespace mvel
                 const auto& meshes = model->second;
                 ImGui::PushID(static_cast<int>(*materialInspectorEntity));
                 ImGui::PushID(static_cast<int>(render.modelID));
+
+                const auto validatePipeline = [&](const Material& material, const PipelineInstance& pipeline)
+                {
+                    validateMaterialForPipeline(material, pipeline, resources);
+                    if (pipeline.name == "anime")
+                    {
+                        const auto outlineID = pipelineManager.getPipelineID("anime_outline");
+                        validateMaterialForPipeline(material, pipelineManager.getPipeline(outlineID), resources);
+                    }
+                };
+
+                const auto objectPipeline = render.pipelineID ? pipelines.find(*render.pipelineID) : pipelines.end();
+                const char* objectPipelineLabel = !render.pipelineID ? "Use material pipelines"
+                    : objectPipeline == pipelines.end() ? "Unavailable" : objectPipeline->second.name.c_str();
+                if (ImGui::BeginCombo("Object Pipeline", objectPipelineLabel))
+                {
+                    if (ImGui::Selectable("Use material pipelines", !render.pipelineID))
+                    {
+                        render.pipelineID.reset();
+                        closeTextureDialog();
+                        materialInspectorError.clear();
+                    }
+
+                    for (const auto& [id, pipeline] : pipelines)
+                    {
+                        if (pipeline.name == "skybox" || pipeline.name == "anime_outline")
+                            continue;
+
+                        ImGui::PushID(static_cast<int>(id));
+                        const bool selected = render.pipelineID == id;
+                        if (ImGui::Selectable(pipeline.name.c_str(), selected) && !selected)
+                        {
+                            try
+                            {
+                                for (std::size_t slot = 0; slot < meshes.size(); ++slot)
+                                {
+                                    const auto matID = render.materialOverrides.resolve(slot, meshes[slot].matID);
+                                    validatePipeline(resources.materials.at(matID), pipeline);
+                                }
+                                render.pipelineID = id;
+                                closeTextureDialog();
+                                materialInspectorError.clear();
+                            }
+                            catch (const std::exception& error)
+                            {
+                                materialInspectorError = "Cannot change object pipeline: " + std::string(error.what());
+                            }
+                        }
+                        if (selected)
+                            ImGui::SetItemDefaultFocus();
+                        ImGui::PopID();
+                    }
+                    ImGui::EndCombo();
+                }
 
                 auto& overrides = render.materialOverrides.bySlot;
                 const auto firstMaterialID = render.materialOverrides.resolve(0, meshes.front().matID);
@@ -341,12 +396,13 @@ namespace mvel
                             ImGui::TextDisabled("Shared material: changes affect every sub-mesh using it.");
 
                         auto& editedMaterial = resources.materials.at(matID);
-                        const auto currentPipelineID = editedMaterial.pipelineID.value_or(render.pipelineID);
+                        const auto currentPipelineID = editedMaterial.pipelineID.value_or(defaultPipelineID);
                         const auto currentPipeline = pipelines.find(currentPipelineID);
                         const char* pipelineLabel = currentPipeline != pipelines.end()
                             ? currentPipeline->second.name.c_str() : "Unavailable";
 
-                        if (ImGui::BeginCombo("Pipeline", pipelineLabel))
+                        ImGui::BeginDisabled(render.pipelineID.has_value());
+                        if (ImGui::BeginCombo("Material Pipeline", pipelineLabel))
                         {
                             for (const auto& [id, pipeline] : pipelines)
                             {
@@ -359,13 +415,7 @@ namespace mvel
                                 {
                                     try
                                     {
-                                        validateMaterialForPipeline(editedMaterial, pipeline, resources);
-                                        if (pipeline.name == "anime")
-                                        {
-                                            const auto outlineID = pipelineManager.getPipelineID("anime_outline");
-                                            validateMaterialForPipeline(editedMaterial, pipelineManager.getPipeline(outlineID), resources);
-                                        }
-
+                                        validatePipeline(editedMaterial, pipeline);
                                         editedMaterial.pipelineID = id;
                                         materialInspectorError.clear();
                                     }
@@ -380,8 +430,11 @@ namespace mvel
                             }
                             ImGui::EndCombo();
                         }
+                        ImGui::EndDisabled();
+                        if (render.pipelineID)
+                            ImGui::TextDisabled("Overridden by Object Pipeline");
 
-                        const auto activePipelineID = editedMaterial.pipelineID.value_or(render.pipelineID);
+                        const auto activePipelineID = render.pipelineID.value_or(editedMaterial.pipelineID.value_or(defaultPipelineID));
                         const auto activePipeline = pipelines.find(activePipelineID);
                         if (activePipeline == pipelines.end())
                             ImGui::TextDisabled("No shader interface available");
@@ -502,7 +555,7 @@ namespace mvel
                     || target.slot >= model->second.size()
                     || render.materialOverrides.resolve(target.slot, model->second[target.slot].matID) != target.materialID
                     || material == resources.materials.end() || pipeline == pipelines.end()
-                    || material->second.pipelineID.value_or(render.pipelineID) != target.pipelineID)
+                    || render.pipelineID.value_or(material->second.pipelineID.value_or(defaultPipelineID)) != target.pipelineID)
                     throw std::runtime_error("The selected material or pipeline has changed");
 
                 if (!std::ranges::any_of(pipeline->second.shaderInterface.bindings, [&](const auto& resource)

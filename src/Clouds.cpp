@@ -9,6 +9,7 @@
 #include <mvel/vkapi/Pipeline.hpp>
 #include <GLFW/glfw3.h>
 #include <glm/vec3.hpp>
+#include <cstddef>
 #include <cstdint>
 
 #include <mvel/shapes/cube.hpp>
@@ -24,16 +25,18 @@ namespace factory
     void Clouds::onSetup()
     {
         skybox.setSkybox("../assets/skybox01/");
-        glfwSetInputMode(MvelEngine::get().window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     }
 
     void Clouds::onEnter()
     {
         status("CLOUDSCENE", "enter cloud scene");
-        uint32_t pbr = PipelineManager::get().getPipelineID("pbr");
-        uint32_t wireframe = PipelineManager::get().getPipelineID("wireframe");
-
         auto &pm = MvelEngine::get().vctx.pipelineManager;
+
+        uint32_t pbr = pm.getPipelineID("pbr");
+        uint32_t lines = pm.getPipelineID("lines");
+        uint32_t clouds = pm.getPipelineID("clouds");
+        uint32_t wireframe = pm.getPipelineID("wireframe");
+
         pm.createPipeline({
             .name = "clouds",
             .shaderPath = "../mvel/shaders/clouds.spv",
@@ -42,20 +45,29 @@ namespace factory
             .blendEnable = true
         });
 
-        uint32_t clouds = PipelineManager::get().getPipelineID("clouds");
-        // uint32_t anime = PipelineManager::get().getPipelineID("anime");
         auto &c = MvelEngine::get().coordinator;
 
 
         Entity plane = createEntity();
         c.AddComponent(plane, NameComponent{.name = "plane"});
         c.AddComponent(plane, Transform{.position = glm::vec3(0.0f, -1.0f, 0.0f), .scale = glm::vec3(10.0f, 0.0f, 10.0f)});
-        c.AddComponent(plane, RenderComponent{.pipelineID = 0, .modelID = planeID});
+        c.AddComponent(plane, RenderComponent{.modelID = planeID});
 
-        Entity cube = createEntity();
-        c.AddComponent(cube, NameComponent{.name = "cube"});
-        c.AddComponent(cube, Transform{});
-        c.AddComponent(cube, RenderComponent{.pipelineID = clouds, .modelID = cubeID});
+        Entity box = createEntity();
+        c.AddComponent(box, NameComponent{.name = "box"});
+        c.AddComponent(box, Transform{});
+        c.AddComponent(box, RenderComponent{.pipelineID = lines, .modelID = boxID});
+
+        auto akModel = loadAssimpModel("../assets/models/ak47/ak.obj");
+        Entity ak = createEntity();
+        c.AddComponent(ak, NameComponent{.name = "ak47"});
+        c.AddComponent(ak, Transform{glm::vec3(0.0f, 0.0f, 0.0f)});
+        c.AddComponent(ak, RenderComponent{.modelID = akModel});
+
+        Entity ak2 = createEntity();
+        c.AddComponent(ak2, NameComponent{.name = "ak47-2"});
+        c.AddComponent(ak2, Transform{glm::vec3(0.0f, 1.0f, 0.0f)});
+        c.AddComponent(ak2, RenderComponent{.pipelineID = wireframe, .modelID = akModel});
 
         glm::vec3 boundsMin = cube_vertices.front().pos;
         glm::vec3 boundsMax = cube_vertices.front().pos;

@@ -1,13 +1,14 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <mvel/MaterialOverrides.hpp>
 
 namespace mvel
 {
     struct RenderComponent
     {
-        uint32_t pipelineID;
+        std::optional<uint32_t> pipelineID;
         uint32_t modelID;
         MaterialOverrides materialOverrides;
 

@@ -515,6 +515,7 @@ namespace mvel
         }
         //
 
+        const auto defaultPipelineID = _pipelineManager->getPipelineID("default");
         uint32_t lastPipeline = UINT32_MAX;
 
         for (uint32_t i = 0; i < items.size(); ++i)
@@ -527,7 +528,7 @@ namespace mvel
                 const auto& meshItem = meshes[slot];
                 const auto matID = item.materialOverrides.resolve(slot, meshItem.matID);
                 const auto& material = _resourceManager->materials.at(matID);
-                const uint32_t pipelineID = material.pipelineID.value_or(item.pipelineID);
+                const auto pipelineID = item.pipelineID.value_or(material.pipelineID.value_or(defaultPipelineID));
 
                 const auto& pipeline = _pipelineManager->getPipeline(pipelineID);
 
@@ -583,7 +584,7 @@ namespace mvel
                 const auto& meshItem = meshes[slot];
                 const auto matID = item.materialOverrides.resolve(slot, meshItem.matID);
                 const auto& material = _resourceManager->materials.at(matID);
-                const uint32_t materialPipelineID = material.pipelineID.value_or(item.pipelineID);
+                const auto materialPipelineID = item.pipelineID.value_or(material.pipelineID.value_or(defaultPipelineID));
 
                 if (materialPipelineID != animeID)
                 {
