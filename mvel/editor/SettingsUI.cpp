@@ -1,12 +1,16 @@
 #include "EditorUI.hpp"
 #include "imgui.h"
 #include <mvel/MvelEngine.hpp>
+#include <mvel/loaders/MapLoader.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <ImGuiFileDialog.h>
+#include <algorithm>
 #include <array>
+#include <cctype>
 #include <exception>
 #include <filesystem>
 #include <string>
+#include <string_view>
 
 namespace mvel
 {
@@ -15,7 +19,9 @@ namespace mvel
         ImGui::SetNextWindowSize(ImVec2(400.0f, 600.0f), ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowPos(ImVec2(100.0f, 10.0f), ImGuiCond_FirstUseEver);
 
-        if (ImGui::Begin("EDITOR PANEL"))
+        const bool visible = ImGui::Begin("EDITOR PANEL");
+        mapSettingsFrame(*scene, visible);
+        if (visible)
         {
             cameraSettingsFrame(scene);
             lightSettingsFrame(scene);
@@ -23,6 +29,73 @@ namespace mvel
             msaaSettingsFrame();
         }
         ImGui::End();
+    }
+
+    void EditorUI::mapSettingsFrame(Scene& scene, bool showControls)
+    {
+        namespace fs = std::filesystem;
+        static ImGuiFileDialog dialog;
+        static Scene* dialogScene = nullptr;
+        static bool saving = false;
+        constexpr const char* dialogKey = "MapFile";
+
+        if (dialog.isOpened() && dialogScene != &scene)
+            dialog.close();
+
+        if (showControls)
+        {
+            const bool openClicked = ImGui::Button("Open Map");
+            ImGui::SameLine();
+            const bool saveClicked = ImGui::Button("Save Map");
+            if ((openClicked || saveClicked) && !dialog.isOpened())
+            {
+                IGFD::FileDialogConfig config;
+                config.path = "../maps";
+                config.flags = ImGuiFileDialogFlags_Modal | ImGuiFileDialogFlags_CaseInsensitiveExtentionFiltering;
+                config.flags |= saveClicked ? ImGuiFileDialogFlags_ConfirmOverwrite
+                                            : ImGuiFileDialogFlags_DisableCreateDirectoryButton;
+                saving = saveClicked;
+                dialogScene = &scene;
+                mapFileError.clear();
+                dialog.openDialog(dialogKey, saving ? "Save Map" : "Open Map", ".json", config);
+            }
+            if (!mapFileError.empty())
+                ImGui::TextWrapped("%s", mapFileError.c_str());
+            ImGui::Separator();
+        }
+
+        if (!dialog.display(dialogKey, ImGuiWindowFlags_NoDocking, ImVec2(500.0f, 350.0f)))
+            return;
+
+        if (dialog.isOk())
+        {
+            try
+            {
+                const auto filename = saving ? dialog.getFilePathName() : dialog.getFilePathName(IGFD_ResultMode_KeepInputFile);
+                fs::path path{std::u8string(filename.begin(), filename.end())};
+                const bool isJson = std::ranges::equal(path.extension().string(), std::string_view{".json"},
+                    [](unsigned char actual, char expected) { return std::tolower(actual) == expected; });
+                if (!isJson)
+                {
+                    mapFileError = "Map files must have a .json extension.";
+                }
+                else if (saving)
+                {
+                    std::string error;
+                    if (!saveMapFile(path, scene))
+                        mapFileError = "Cannot save map: " + (error.empty() ? std::string("unknown error") : error);
+                }
+                else
+                {
+                    MvelEngine::get().queueMapLoad(scene, std::move(path));
+                }
+            }
+            catch (const std::exception& error)
+            {
+                mapFileError = (saving ? "Cannot save map: " : "Cannot open map: ") + std::string(error.what());
+            }
+        }
+        dialog.close();
     }
 
     void EditorUI::cameraSettingsFrame(Scene *scene)

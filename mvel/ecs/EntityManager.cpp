@@ -22,6 +22,11 @@ namespace mvel
         return id;
     }
 
+    const uint32_t EntityManager::availableCount()
+    {
+        return MAX_ENTITIES - mLivingEntityCount;
+    }
+
     void EntityManager::DestroyEntity(Entity entity)
     {
         assert(entity < MAX_ENTITIES && "Entity out of range.");

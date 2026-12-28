@@ -5,6 +5,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vulkan/vulkan.h>
 
 #include <mvel/ecs/Entity.hpp>
@@ -24,6 +25,7 @@ namespace mvel
             void init(GLFWwindow *window, VulkanContext &vctx);
             void update(Scene *scene);
             void clearSelection() { selectedEntity.reset(); }
+            void setMapFileError(std::string error) { mapFileError = std::move(error); }
             void swapMode();
             void cleanup();
         private:
@@ -36,6 +38,7 @@ namespace mvel
 
             //settings win
             void settingsWin(Scene *scene);
+            void mapSettingsFrame(Scene& scene, bool showControls);
             void cameraSettingsFrame(Scene *scene);
             void lightSettingsFrame(Scene *scene);
             void skyboxSettingsFrame(Scene *scene);
@@ -48,6 +51,7 @@ namespace mvel
             std::optional<Entity> materialInspectorEntity;
             std::string modelBrowserError;
             std::string materialInspectorError;
+            std::string mapFileError;
             struct TextureTarget
             {
                 uint32_t modelID;

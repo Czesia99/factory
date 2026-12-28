@@ -25,6 +25,8 @@ namespace mvel
                 return mEntityManager->createEntity();
             }
 
+            uint32_t availableEntityCount() const { return mEntityManager->availableCount(); }
+
             void DestroyEntity(Entity entity)
             {
                 mEntityManager->DestroyEntity(entity);

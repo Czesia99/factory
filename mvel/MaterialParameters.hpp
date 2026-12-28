@@ -34,6 +34,8 @@ namespace mvel
     class MaterialParameters
     {
     public:
+        const auto& entries() const { return values; }
+
         template<typename T>
         void set(const std::string& path, const T& value)
         {

@@ -2,7 +2,9 @@
 
 #include <GLFW/glfw3.h>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include "InputManager.hpp"
@@ -31,6 +33,12 @@ namespace mvel
             std::unordered_map<std::string, Scene*> scenes;
             Scene *activeScene = nullptr;
             Scene *nextActiveScene = nullptr;
+            struct MapLoadRequest
+            {
+                Scene* scene;
+                std::filesystem::path path;
+            };
+            std::optional<MapLoadRequest> pendingMapLoad;
 
         public:
             static MvelEngine& get() {
@@ -44,6 +52,7 @@ namespace mvel
             void run();
             void addScene(const std::string& name, Scene* scene);
             void drawScene(const std::string& name);
+            void queueMapLoad(Scene& scene, std::filesystem::path path);
 
         private:
             MvelEngine() { initWindow(); initEngine(); }
@@ -55,6 +64,7 @@ namespace mvel
             void cleanup();
 
             void loadScene(Scene* scene);
+            void applyPendingMapLoad();
 
             static void framebufferResizeCallback(GLFWwindow* window, int width, int height);
             static void keyCallbackWrapper(GLFWwindow* window, int key, int scancode, int action, int mods);

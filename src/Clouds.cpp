@@ -24,6 +24,7 @@ namespace factory
 {
     void Clouds::onSetup()
     {
+        glfwSetInputMode(MvelEngine::get().window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
         skybox.setSkybox("../assets/skybox01/");
     }
 
@@ -68,6 +69,16 @@ namespace factory
         c.AddComponent(ak2, NameComponent{.name = "ak47-2"});
         c.AddComponent(ak2, Transform{glm::vec3(0.0f, 1.0f, 0.0f)});
         c.AddComponent(ak2, RenderComponent{.pipelineID = wireframe, .modelID = akModel});
+
+        Entity room = createEntity();
+        c.AddComponent(room, NameComponent{.name = "room"});
+        c.AddComponent(room, Transform{glm::vec3(0.0f, 0.0f, 0.0f)});
+        c.AddComponent(room, RenderComponent{.modelID = loadAssimpModel("../assets/models/room2/room/room.fbx")});
+
+        Entity megot = createEntity();
+        c.AddComponent(megot, NameComponent{.name = "megot"});
+        c.AddComponent(megot, Transform{glm::vec3(0.0f, 0.0f, 0.0f)});
+        c.AddComponent(megot, RenderComponent{.modelID = loadAssimpModel("../assets/models/room2/megots/megots.fbx")});
 
         glm::vec3 boundsMin = cube_vertices.front().pos;
         glm::vec3 boundsMax = cube_vertices.front().pos;

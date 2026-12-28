@@ -93,10 +93,17 @@ namespace mvel
         return id;
     }
 
-    uint32_t ResourceManager::createTextureImageFromMemory(const void* buffer, size_t bufferSize, const std::string &path, VkFormat format)
+    uint32_t ResourceManager::createTextureImageFromMemory(const void* buffer, size_t bufferSize, EmbeddedTextureSource source, VkFormat format)
     {
-        if (const auto id = findTexture(path, format))
-            return *id;
+        for (const auto& [id, cachedSource] : embeddedTextureSources)
+        {
+            if (cachedSource.modelPath != source.modelPath || cachedSource.key != source.key)
+                continue;
+
+            const auto texture = textures.find(id);
+            if (texture != textures.end() && texture->second.format == format)
+                return id;
+        }
 
         int width, height, channels, mipLevels;
 
@@ -124,8 +131,8 @@ namespace mvel
 
         _allocator->destroyBuffer(imgBuffer);
         uint32_t id = static_cast<uint32_t>(textures.size());
-        texPathIndex.emplace(path, id);
         textures[id] = std::move(texture);
+        embeddedTextureSources.emplace(id, std::move(source));
         return id;
     }
 
@@ -189,5 +196,6 @@ namespace mvel
         }
         textures.clear();
         texPathIndex.clear();
+        embeddedTextureSources.clear();
     }
 }

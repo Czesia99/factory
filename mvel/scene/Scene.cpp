@@ -15,7 +15,8 @@ namespace mvel
 {
     Entity Scene::createEntity()
     {
-        Entity e = MvelEngine::get().coordinator.CreateEntity();
+        auto& coordinator = MvelEngine::get().coordinator;
+        Entity e = coordinator.CreateEntity();
         entities.push_back(e);
         return e;
     }

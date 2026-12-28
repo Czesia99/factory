@@ -13,6 +13,7 @@ namespace mvel
         public:
             EntityManager();
             Entity createEntity();
+            const uint32_t availableCount();
             void DestroyEntity(Entity entity);
             void SetSignature(Entity entity, Signature signature);
             Signature GetSignature(Entity entity);

@@ -1,4 +1,6 @@
 #include "MvelEngine.hpp"
+#include <mvel/Light.hpp>
+#include <mvel/ecs/components/BoxCollider.hpp>
 #include <mvel/ecs/components/Name.hpp>
 #include <mvel/ecs/components/RenderComponent.hpp>
 #include <mvel/ecs/components/Transform.hpp>
@@ -7,10 +9,12 @@
 #include <iostream>
 #include <chrono>
 #include <exception>
+#include <utility>
 
 #include <mvel/shapes/cube.hpp>
 #include <mvel/shapes/plane.hpp>
 #include <mvel/shapes/box.hpp>
+#include <mvel/loaders/MapLoader.hpp>
 #include <mvel/loaders/ShapeLoader.hpp>
 
 #ifdef IMGUI_IMPL_VULKAN_USE_VOLK
@@ -60,6 +64,8 @@ namespace mvel
         coordinator.RegisterComponent<NameComponent>();
         coordinator.RegisterComponent<Transform>();
         coordinator.RegisterComponent<RenderComponent>();
+        coordinator.RegisterComponent<BoxCollider>();
+        coordinator.RegisterComponent<LightComponent>();
 
         renderSystem = coordinator.RegisterSystem<RenderSystem>();
 
@@ -157,6 +163,7 @@ namespace mvel
 
             if (activeScene)
             {
+                applyPendingMapLoad();
                 activeScene->onUpdate(dt);
                 editor.update(activeScene);
                 renderSystem->Update(coordinator);
@@ -236,6 +243,40 @@ namespace mvel
 
         scene->onEnter();
         activeScene = scene;
+    }
+
+    void MvelEngine::queueMapLoad(Scene& scene, std::filesystem::path path)
+    {
+        pendingMapLoad = MapLoadRequest{&scene, std::move(path)};
+    }
+
+    void MvelEngine::applyPendingMapLoad()
+    {
+        if (!pendingMapLoad)
+            return;
+
+        auto request = std::exchange(pendingMapLoad, std::nullopt);
+        if (request->scene != activeScene)
+        {
+            editor.setMapFileError("Cannot open map: the active scene changed.");
+            return;
+        }
+
+        vctx.waitIdle();
+        std::string error;
+        try
+        {
+            if (loadMapFile(request->path, *activeScene))
+            {
+                editor.clearSelection();
+                return;
+            }
+        }
+        catch (const std::exception& exception)
+        {
+            error = exception.what();
+        }
+        editor.setMapFileError("Cannot open map: " + (error.empty() ? std::string("unknown error") : error));
     }
 
     void MvelEngine::framebufferResizeCallback(GLFWwindow* window, int width, int height)

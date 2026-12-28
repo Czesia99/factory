@@ -18,12 +18,14 @@
 #include <glm/glm.hpp>
 #include <vulkan/vulkan_core.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <iostream>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -80,25 +82,27 @@ namespace mvel
     }
 
     // Helper : Charge une texture unique sur le GPU
-    static uint32_t loadSingleTexture(const std::string& texPath, const aiScene* scene, const std::string& base_dir, VkFormat format)
+    static uint32_t loadSingleTexture(const std::string& texPath, const aiScene* scene, const std::string& modelPath,
+                                      const std::string& base_dir, VkFormat format)
     {
         if (texPath.empty()) return 0;
 
         auto &rm = MvelEngine::get().vctx.resourceManager;
         // Vérification texture embarquée
-        const aiTexture* embeddedTex = scene->GetEmbeddedTexture(texPath.c_str());
-        if (!embeddedTex && texPath[0] == '*' && scene->HasTextures()) {
-            int index = std::stoi(texPath.substr(1));
-            if (index >= 0 && index < static_cast<int>(scene->mNumTextures)) {
-                embeddedTex = scene->mTextures[index];
-            }
-        }
+        const auto [embeddedTex, embeddedIndex] = scene->GetEmbeddedTextureAndIndex(texPath.c_str());
 
         if (embeddedTex) {
             size_t size = (embeddedTex->mHeight == 0) ? embeddedTex->mWidth : embeddedTex->mWidth * embeddedTex->mHeight * 4;
-            return rm.createTextureImageFromMemory(embeddedTex->pcData, size, embeddedTex->mFilename.C_Str(), format);
+            return rm.createTextureImageFromMemory(embeddedTex->pcData, size,
+                                                   {modelPath, "*" + std::to_string(embeddedIndex)}, format);
         } else {
-            std::string fullPath = base_dir + texPath;
+            // Some models (e.g. Sponza) use Windows separators in relative texture paths.
+            std::string texturePath = texPath;
+            std::replace(texturePath.begin(), texturePath.end(), '\\', '/');
+            const std::filesystem::path directory{std::u8string(base_dir.begin(), base_dir.end())};
+            const std::filesystem::path source{std::u8string(texturePath.begin(), texturePath.end())};
+            const auto utf8 = (directory / source).lexically_normal().generic_u8string();
+            const std::string fullPath(utf8.begin(), utf8.end());
             try {
                 uint32_t id = rm.createTextureImage(fullPath, format);
                 std::cout << "  [Mat] Loaded: " << texPath << " (ID: " << id << ")" << std::endl;
@@ -110,7 +114,8 @@ namespace mvel
         return 0;
     }
 
-    static uint32_t loadMeshMaterial(unsigned int materialIndex, const aiScene* scene, const std::string& base_dir, std::vector<std::optional<uint32_t>>& materialIDs)
+    static uint32_t loadMeshMaterial(unsigned int materialIndex, const aiScene* scene, const std::string& modelPath,
+                                     const std::string& base_dir, std::vector<std::optional<uint32_t>>& materialIDs)
     {
         auto &rm = MvelEngine::get().vctx.resourceManager;
         const bool hasMaterial = materialIndex < scene->mNumMaterials;
@@ -149,7 +154,7 @@ namespace mvel
             materialName, base_dir,
             { "basecolor", "diffuse", "albedo", "col" }
         );
-        mat.setTexture("diffuseMap", loadSingleTexture(diffPath, scene, base_dir, VK_FORMAT_R8G8B8A8_SRGB));
+        mat.setTexture("diffuseMap", loadSingleTexture(diffPath, scene, modelPath, base_dir, VK_FORMAT_R8G8B8A8_SRGB));
 
         // 2. Metallic
         std::string metalPath = findTexturePath(
@@ -158,7 +163,7 @@ namespace mvel
             materialName, base_dir,
             { "metallic", "metal" }
         );
-        mat.setTexture("metallic", loadSingleTexture(metalPath, scene, base_dir, VK_FORMAT_R8G8B8A8_UNORM));
+        mat.setTexture("metallic", loadSingleTexture(metalPath, scene, modelPath, base_dir, VK_FORMAT_R8G8B8A8_UNORM));
 
         // 3. Roughness
         std::string roughPath = findTexturePath(
@@ -167,7 +172,7 @@ namespace mvel
             materialName, base_dir,
             { "roughness", "rough" }
         );
-        mat.setTexture("roughnessMap", loadSingleTexture(roughPath, scene, base_dir, VK_FORMAT_R8G8B8A8_UNORM));
+        mat.setTexture("roughnessMap", loadSingleTexture(roughPath, scene, modelPath, base_dir, VK_FORMAT_R8G8B8A8_UNORM));
 
         // 4. Normal
         std::string normPath = findTexturePath(
@@ -176,7 +181,7 @@ namespace mvel
             materialName, base_dir,
             { "normal", "norm", "nrm" }
         );
-        mat.setTexture("normalMap", loadSingleTexture(normPath, scene, base_dir, VK_FORMAT_R8G8B8A8_UNORM));
+        mat.setTexture("normalMap", loadSingleTexture(normPath, scene, modelPath, base_dir, VK_FORMAT_R8G8B8A8_UNORM));
 
         const auto id = static_cast<uint32_t>(rm.materials.size());
         rm.materials.emplace(id, std::move(mat));
@@ -185,7 +190,7 @@ namespace mvel
     }
 
     static void processNode(aiNode* node, const aiScene* scene, const glm::mat4& parentTransform,
-                            const std::string& base_dir, std::vector<MeshItem>& outMeshes,
+                            const std::string& modelPath, const std::string& base_dir, std::vector<MeshItem>& outMeshes,
                             std::vector<std::optional<uint32_t>>& materialIDs)
     {
         glm::mat4 nodeTransform = parentTransform * aiToGlmMat4(node->mTransformation);
@@ -260,7 +265,7 @@ namespace mvel
             }
 
             auto &rm = MvelEngine::get().vctx.resourceManager;
-            const uint32_t matID = loadMeshMaterial(ai_mesh->mMaterialIndex, scene, base_dir, materialIDs);
+            const uint32_t matID = loadMeshMaterial(ai_mesh->mMaterialIndex, scene, modelPath, base_dir, materialIDs);
             std::cout << "  [Mesh Material] " << ai_mesh->mName.C_Str() << ": Assimp index "
                       << ai_mesh->mMaterialIndex << " -> matID " << matID << '\n';
 
@@ -270,27 +275,30 @@ namespace mvel
         }
 
         for (unsigned int i = 0; i < node->mNumChildren; i++) {
-            processNode(node->mChildren[i], scene, nodeTransform, base_dir, outMeshes, materialIDs);
+            processNode(node->mChildren[i], scene, nodeTransform, modelPath, base_dir, outMeshes, materialIDs);
         }
     }
 
     uint32_t loadAssimpModel(const std::string& path)
     {
         auto &rm = MvelEngine::get().vctx.resourceManager;
+        const std::filesystem::path inputPath{std::u8string(path.begin(), path.end())};
+        const auto normalizedPath = std::filesystem::absolute(inputPath).lexically_normal().generic_u8string();
+        const std::string modelPath(normalizedPath.begin(), normalizedPath.end());
 
-        auto it = rm.modelPathIndex.find(path);
+        auto it = rm.modelPathIndex.find(modelPath);
         if (it != rm.modelPathIndex.end())
         {
-            status("RESOURCE MANAGER", "Model found in cache [" + path + "]");
+            status("RESOURCE MANAGER", "Model found in cache [" + modelPath + "]");
             return it->second;
         }
 
         Assimp::Importer importer;
 
         std::cout << "\n==========================================" << std::endl;
-        status("ASSIMP", "Loading model: " + path);
+        status("ASSIMP", "Loading model: " + modelPath);
 
-        const aiScene* scene = importer.ReadFile(path,
+        const aiScene* scene = importer.ReadFile(modelPath,
             aiProcess_Triangulate |
             aiProcess_GenNormals |
             aiProcess_CalcTangentSpace |
@@ -301,7 +309,7 @@ namespace mvel
             throw std::runtime_error("Erreur Assimp : " + std::string(importer.GetErrorString()));
         }
 
-        std::string base_dir = getBaseDir(path);
+        std::string base_dir = getBaseDir(modelPath);
 
         std::cout << "[ASSIMP] Total Meshes: " << scene->mNumMeshes
                   << " | Materials: " << scene->mNumMaterials
@@ -311,11 +319,11 @@ namespace mvel
         std::vector<MeshItem> meshes;
 
         std::vector<std::optional<uint32_t>> materialIDs(static_cast<std::size_t>(scene->mNumMaterials) + 1);
-        processNode(scene->mRootNode, scene, glm::mat4(1.0f), base_dir, meshes, materialIDs);
+        processNode(scene->mRootNode, scene, glm::mat4(1.0f), modelPath, base_dir, meshes, materialIDs);
 
         uint32_t id = static_cast<uint32_t>(rm.models.size());
         rm.models[id] = std::move(meshes);
-        rm.modelPathIndex[path] = id;
+        rm.modelPathIndex[modelPath] = id;
         return id;
     }
 }

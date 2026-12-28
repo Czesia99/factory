@@ -8,7 +8,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(LIB_DIR ${CMAKE_SOURCE_DIR}/libs)
 
-include_directories(${LIB_DIR}/stb)
+include_directories(
+    ${LIB_DIR}/stb
+    ${LIB_DIR}/rapidjson
+)
 
 #Vulkan
 find_package(Vulkan REQUIRED)
@@ -82,6 +85,7 @@ set(SRC
     mvel/editor/MaterialUI.cpp
     mvel/loaders/AssimpLoader.cpp
     mvel/loaders/ShapeLoader.cpp
+    mvel/loaders/MapLoader.cpp
     mvel/ecs/EntityManager.cpp
     mvel/ecs/systems/RenderSystem.cpp
     src/TestScene.cpp

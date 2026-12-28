@@ -11,6 +11,8 @@ namespace mvel
     class MaterialTextures
     {
         public:
+            const auto& entries() const { return textures; }
+
             void setTexture(const std::string& name, uint32_t textureID)
             {
                 if (name.empty())
