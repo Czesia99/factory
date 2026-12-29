@@ -79,19 +79,6 @@ namespace factory
         c.AddComponent(megot, NameComponent{.name = "megot"});
         c.AddComponent(megot, Transform{glm::vec3(0.0f, 0.0f, 0.0f)});
         c.AddComponent(megot, RenderComponent{.modelID = loadAssimpModel("../assets/models/room2/megots/megots.fbx")});
-
-        glm::vec3 boundsMin = cube_vertices.front().pos;
-        glm::vec3 boundsMax = cube_vertices.front().pos;
-
-        for (const Vertex& vertex : cube_vertices)
-        {
-            boundsMin = glm::min(boundsMin, vertex.pos);
-            boundsMax = glm::max(boundsMax, vertex.pos);
-        }
-
-        glm::vec3 center = (boundsMin + boundsMax) * 0.5f;
-        glm::vec3 size = boundsMax - boundsMin;
-        glm::vec3 halfExtents = size * 0.5f;
     }
 
     void Clouds::onExit()
@@ -102,31 +89,10 @@ namespace factory
 
     void Clouds::onUpdate(float dt)
     {
-        // elapsed += dt;
-        // for (size_t i = 0; i < objects.size(); i++) {
-        //     glm::mat4 model = glm::translate(glm::mat4(1.0f), glm::vec3(i * 1.5f, 0.0f, - 4.0f));
-        //     objects[i].transform = glm::rotate(modelMatrix, elapsed * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-        // }
 
         auto& c = MvelEngine::get().coordinator;
-        // const auto& transform = c.GetComponent<Transform>(cube);
-        // const glm::mat4 model = transform.getModelMatrix();
-
-        // boundsMin = glm::vec3(model * glm::vec4(cube_vertices.front().pos, 1.0f));
-        // boundsMax = boundsMin;
-
-        // for (const Vertex& vertex : cube_vertices)
-        // {
-        //     const glm::vec3 worldPosition = glm::vec3(model * glm::vec4(vertex.pos, 1.0f));
-
-        //     boundsMin = glm::min(boundsMin, worldPosition);
-        //     boundsMax = glm::max(boundsMax, worldPosition);
-        // }
 
         auto& renderer = MvelEngine::get().vctx.renderer;
-
-        // renderer.debugBoundsMin = boundsMin;
-        // renderer.debugBoundsMax = boundsMax;
 
         auto& input = MvelEngine::get().inputManager;
         if (input.isPressed(GLFW_KEY_GRAVE_ACCENT))  MvelEngine::get().editor.swapMode();

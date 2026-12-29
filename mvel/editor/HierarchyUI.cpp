@@ -5,6 +5,7 @@
 #include <mvel/ecs/components/Name.hpp>
 #include <mvel/ecs/components/RenderComponent.hpp>
 #include <mvel/ecs/components/Transform.hpp>
+#include <mvel/ecs/components/BoxCollider.hpp>
 #include <mvel/loaders/AssimpLoader.hpp>
 #include <ImGuiFileDialog.h>
 #include <assimp/Importer.hpp>
@@ -193,6 +194,16 @@ namespace mvel
                 if (!modelBrowserError.empty())
                     ImGui::TextWrapped("%s", modelBrowserError.c_str());
             }
+
+            if (componentHeader<BoxCollider>(coordinator, entity, "Box Collider Component"))
+            {
+                auto& box = coordinator.GetComponent<BoxCollider>(entity);
+
+                ImGui::DragFloat3("Center", glm::value_ptr(box.center), 0.1f);
+                ImGui::DragFloat3("Size", glm::value_ptr(box.size), 0.1f);
+                ImGui::Checkbox("visible", &box.isVisible);
+            }
+
             ImGui::Separator();
             if (ImGui::Button("Add Component"))
                 ImGui::OpenPopup("Component Menu");
@@ -202,6 +213,7 @@ namespace mvel
                 const bool hasName = coordinator.HasComponent<NameComponent>(entity);
                 const bool hasTransform = coordinator.HasComponent<Transform>(entity);
                 const bool hasRender = coordinator.HasComponent<RenderComponent>(entity);
+                const bool hasBoxCollider = coordinator.HasComponent<BoxCollider>(entity);
 
                 if (!hasName && ImGui::MenuItem("Name Component"))
                     coordinator.AddComponent(entity, NameComponent{.name = "Entity " + std::to_string(entity)});
@@ -231,7 +243,10 @@ namespace mvel
                     ImGui::EndMenu();
                 }
 
-                if (hasName && hasTransform && hasRender)
+                if (!hasBoxCollider && ImGui::MenuItem("BoxCollider"))
+                    coordinator.AddComponent(entity, BoxCollider{});
+
+                if (hasName && hasTransform && hasRender && hasBoxCollider)
                     ImGui::TextDisabled("No components to add");
 
                 ImGui::EndPopup();

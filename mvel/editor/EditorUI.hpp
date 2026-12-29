@@ -45,6 +45,7 @@ namespace mvel
             void msaaSettingsFrame();
         public:
             bool display = false;
+            bool displayGizmos = true;
         private:
             std::optional<Entity> selectedEntity;
             bool materialInspectorOpen = false;

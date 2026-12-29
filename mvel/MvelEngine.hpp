@@ -13,6 +13,7 @@
 #include <mvel/editor/EditorUI.hpp>
 #include <mvel/ecs/Coordinator.hpp>
 #include <mvel/ecs/systems/RenderSystem.hpp>
+#include <mvel/ecs/systems/BoxColliderSystem.hpp>
 
 namespace mvel
 {
@@ -27,6 +28,7 @@ namespace mvel
             EditorUI editor;
             Coordinator coordinator;
             std::shared_ptr<RenderSystem> renderSystem;
+            std::shared_ptr<BoxColliderSystem> boxColliderSystem;
 
 
         private:

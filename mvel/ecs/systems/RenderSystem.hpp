@@ -2,8 +2,8 @@
 
 #include "RenderItem.hpp"
 
-#include "../SystemManager.hpp"
-#include "../Coordinator.hpp"
+#include <mvel/ecs/SystemManager.hpp>
+#include <mvel/ecs/Coordinator.hpp>
 
 #include <vector>
 
@@ -13,7 +13,7 @@ namespace mvel
     {
         public:
             void Update(Coordinator& coordinator);
-            const std::vector<RenderItem>& items() const { return renderItems; }
+            std::vector<RenderItem>& items() { return renderItems; }
 
         private:
             std::vector<RenderItem> renderItems;

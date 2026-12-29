@@ -193,7 +193,7 @@ namespace mvel
             Value obj(rapidjson::kObjectType);
             obj.AddMember("center", vec3(box.center, alloc), alloc);
             obj.AddMember("size", vec3(box.size, alloc), alloc);
-            obj.AddMember("halfExtents", vec3(box.halfExtents, alloc), alloc);
+            // obj.AddMember("halfExtents", vec3(box.halfExtents, alloc), alloc);
             return obj;
         }
 
@@ -202,7 +202,6 @@ namespace mvel
             BoxCollider box;
             readVec3(member(obj, "center"), box.center);
             readVec3(member(obj, "size"), box.size);
-            readVec3(member(obj, "halfExtents"), box.halfExtents);
             return box;
         }
 

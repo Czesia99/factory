@@ -7,10 +7,11 @@ namespace mvel
 {
     struct BoxCollider
     {
-        // glm::vec3 boundsMin;
-        // glm::vec3 boundsMax;
-        glm::vec3 center;
-        glm::vec3 size;
-        glm::vec3 halfExtents;
+        glm::vec3 center{0.0f};
+        glm::vec3 size{1.0f};
+        glm::vec3 halfExtents() const
+        {
+            return size * 0.5f;
+        }
     };
 }

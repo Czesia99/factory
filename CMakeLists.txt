@@ -88,6 +88,7 @@ set(SRC
     mvel/loaders/MapLoader.cpp
     mvel/ecs/EntityManager.cpp
     mvel/ecs/systems/RenderSystem.cpp
+    mvel/ecs/systems/BoxColliderSystem.cpp
     src/TestScene.cpp
     src/Clouds.cpp
 )

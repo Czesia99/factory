@@ -65,15 +65,21 @@ namespace mvel
         coordinator.RegisterComponent<Transform>();
         coordinator.RegisterComponent<RenderComponent>();
         coordinator.RegisterComponent<BoxCollider>();
-        coordinator.RegisterComponent<LightComponent>();
+        // coordinator.RegisterComponent<LightComponent>();
 
         renderSystem = coordinator.RegisterSystem<RenderSystem>();
+        boxColliderSystem = coordinator.RegisterSystem<BoxColliderSystem>();
 
-        Signature signature;
-        signature.set(coordinator.GetComponentType<Transform>());
-	    signature.set(coordinator.GetComponentType<RenderComponent>());
+        Signature render_signature;
+        render_signature.set(coordinator.GetComponentType<Transform>());
+	    render_signature.set(coordinator.GetComponentType<RenderComponent>());
 
-        coordinator.SetSystemSignature<RenderSystem>(signature);
+        Signature boxCollider_signature;
+        boxCollider_signature.set(coordinator.GetComponentType<Transform>());
+	    boxCollider_signature.set(coordinator.GetComponentType<BoxCollider>());
+
+        coordinator.SetSystemSignature<RenderSystem>(render_signature);
+        coordinator.SetSystemSignature<BoxColliderSystem>(boxCollider_signature);
     }
 
     void MvelEngine::initDefaults()
@@ -167,6 +173,11 @@ namespace mvel
                 activeScene->onUpdate(dt);
                 editor.update(activeScene);
                 renderSystem->Update(coordinator);
+
+                if (editor.display && editor.displayGizmos)
+                {
+                    boxColliderSystem->AppendDebugItems(coordinator, renderSystem->items(), boxID);
+                }
 
                 const auto& cam = activeScene->getCamera();
                 CameraData camData{

@@ -27,6 +27,7 @@ namespace mvel
             lightSettingsFrame(scene);
             skyboxSettingsFrame(scene);
             msaaSettingsFrame();
+            ImGui::Checkbox("show gizmos", &displayGizmos);
         }
         ImGui::End();
     }
