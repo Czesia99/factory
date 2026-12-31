@@ -201,7 +201,6 @@ namespace mvel
 
                 ImGui::DragFloat3("Center", glm::value_ptr(box.center), 0.1f);
                 ImGui::DragFloat3("Size", glm::value_ptr(box.size), 0.1f);
-                ImGui::Checkbox("visible", &box.isVisible);
             }
 
             ImGui::Separator();

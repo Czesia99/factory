@@ -541,7 +541,8 @@ namespace mvel
 
         rapidjson::StringBuffer buffer;
         rapidjson::PrettyWriter<rapidjson::StringBuffer> json(buffer);
-
+        if (!doc.Accept(json) || !json.IsComplete())
+            return false;
         temporary = path;
         temporary += ".tmp-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
         std::ofstream out(temporary, std::ios::binary);

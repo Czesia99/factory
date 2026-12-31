@@ -1,0 +1,95 @@
+{
+    "version": 1,
+    "settings": {
+        "dirLight": {
+            "direction": {
+                "x": -0.41999998688697815,
+                "y": 0.41999998688697815,
+                "z": -0.800000011920929,
+                "w": 0.0
+            },
+            "color": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0,
+                "w": 1.0
+            },
+            "ambient": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0,
+                "w": 0.25
+            }
+        },
+        "skybox": {
+            "folder": "../assets/skybox01/",
+            "faces": [
+                "../assets/skybox01/px.png",
+                "../assets/skybox01/nx.png",
+                "../assets/skybox01/py.png",
+                "../assets/skybox01/ny.png",
+                "../assets/skybox01/pz.png",
+                "../assets/skybox01/nz.png"
+            ]
+        }
+    },
+    "materials": [
+        {
+            "name": "statueTex",
+            "pipeline": "pbr",
+            "textures": {
+                "normalMap": {
+                    "srgb": false,
+                    "path": "../assets/models/angel_statue/texture/statue_statueTex_Normal.png"
+                },
+                "roughnessMap": {
+                    "srgb": false,
+                    "path": "../assets/models/angel_statue/texture/statue_statueTex_Roughness.png"
+                },
+                "metallic": {
+                    "srgb": false,
+                    "path": "../assets/models/angel_statue/texture/statue_statueTex_Metalness.png"
+                },
+                "diffuseMap": {
+                    "srgb": true,
+                    "path": "../assets/models/angel_statue/texture/statue_statueTex_BaseColor.png"
+                }
+            },
+            "parameters": {}
+        }
+    ],
+    "objects": [
+        {
+            "name": "Angel",
+            "transform": {
+                "position": {
+                    "x": 0.0,
+                    "y": -40.0,
+                    "z": 0.0
+                },
+                "rotation": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            },
+            "render": {
+                "model": {
+                    "path": "../assets/models/angel_statue/statue.fbx"
+                },
+                "pipeline": null,
+                "materials": [
+                    {
+                        "material": 0,
+                        "override": false
+                    }
+                ]
+            }
+        }
+    ]
+}
